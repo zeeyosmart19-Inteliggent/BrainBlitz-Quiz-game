@@ -7,5 +7,5 @@ RUN pip install --no-cache-dir -r backend/requirements.txt
 # The pages, scripts and styles sit next to the backend folder (see .dockerignore for what stays out)
 COPY . .
 WORKDIR /app/backend
-# ONE worker: live games are held in memory. Railway provides $PORT.
-CMD ["sh", "-c", "exec uvicorn main:app --host 0.0.0.0 --port ${PORT:-8000} --workers 1 --ws-max-size 4096 --proxy-headers --forwarded-allow-ips='*'"]
+# ENTRYPOINT (not CMD) so a "Start Command" typed in Railway's settings can't break the port handling
+ENTRYPOINT ["python", "start.py"]

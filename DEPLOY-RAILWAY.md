@@ -16,6 +16,10 @@ Everything is on one address, so there is no CORS setup and no Netlify needed.
 
 Tables are created on first start and missing columns are added automatically.
 
+## If the deploy fails
+- **Leave Settings → Deploy → Custom Start Command empty.** The Dockerfile already starts the server and reads Railway's port itself.
+- Healthcheck failures: open the deploy logs; a missing `DATABASE_URL` or `JWT_SECRET` shows up there as a clear message.
+
 ## Rules to keep
 - **Keep replicas at 1** (already in `railway.json`). Live games are held in memory, so two copies would split a class in half.
 - A deploy or restart ends games in progress (saved accounts, coins and quizzes stay).
