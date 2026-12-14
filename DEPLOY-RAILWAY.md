@@ -17,7 +17,7 @@ Everything is on one address, so there is no CORS setup and no Netlify needed.
 Tables are created on first start and missing columns are added automatically.
 
 ## If the deploy fails
-- **Leave Settings → Deploy → Custom Start Command empty.** The Dockerfile already starts the server and reads Railway's port itself.
+- **Start command:** `railway.json` sets it to `python start.py`, which reads Railway's port itself and overrides anything saved in the dashboard. If you ever see `'$PORT' is not a valid integer`, a custom start command is being used: clear it in Settings → Deploy, or set it to `python start.py`.
 - Healthcheck failures: open the deploy logs; a missing `DATABASE_URL` or `JWT_SECRET` shows up there as a clear message.
 
 ## Rules to keep
