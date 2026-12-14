@@ -1,0 +1,969 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BrainBlitz: Make learning a game</title>
+<meta name="description" content="Live classroom quiz games. A teacher hosts, students join on their own devices with a Game PIN.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script>
+(() => {
+  let saved = null;
+  try { saved = localStorage.getItem('brainblitz-theme'); } catch (e) {}
+  document.documentElement.dataset.theme = saved || 'light';
+})();
+</script>
+<style>
+:root{--surface:#fff;--text:#1B1033;--accent:#6D28D9;--ring:#6D28D9;--focus:var(--ring);color-scheme:light}
+:root[data-theme="dark"]{
+  --surface:#1D1340;--text:#F3F0FF;--accent:#C4B5FD;--ring:#A3E635;color-scheme:dark;
+  --paper:#110A24;--white:#1D1340;--muted:#BDB4DA;--line:#3D2E6C;--violet-soft:#2B1C56;
+  --white-edge:#4E3D88;--error-text:#FCA5A5;--error-soft:#3F1426;
+}
+
+:root{
+  --violet:#7C3AED; --violet-edge:#5B21B6; --violet-soft:#F1EBFE;
+  --lime:#A3E635; --lime-edge:#65A30D;
+  --night:#140A2E; --ink:#1B1033; --muted:#5D5675;
+  --paper:#FAF8FF; --white:#FFFFFF; --line:#E6DFF7;
+  --white-edge:#CFC3EE; --on-dark:#DED6F5; --error:#DC2626; --error-text:#B91C1C; --error-soft:#FEF2F2;
+  --radius:16px; --radius-btn:12px;
+  --shadow:0 10px 30px -10px rgba(124,58,237,.28);
+  --shadow-lift:0 22px 44px -14px rgba(124,58,237,.45);
+  --spring:cubic-bezier(.34,1.56,.64,1);
+  --display:"Bricolage Grotesque",system-ui,sans-serif;
+  --body:"Plus Jakarta Sans",system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font:500 1rem/1.6 var(--body);color:var(--text);background:var(--paper);-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--display);font-weight:800;line-height:1.05;letter-spacing:-.025em;text-wrap:balance}
+a{color:inherit;text-decoration:none}
+.wrap{width:min(1160px,100% - 32px);margin-inline:auto}
+:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+/* Dark surfaces get a lime ring, cards inside them switch back */
+header,.hero,footer,.band,.pad,.net,.links{--focus:#A3E635}
+.card{--focus:var(--ring)}
+.card.band{--focus:#A3E635}
+
+/* 3D button */
+.btn{
+  --face:var(--violet); --edge:var(--violet-edge); --label:#fff;
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  min-height:48px;padding:0 22px;border:0;border-radius:12px;cursor:pointer;
+  font:700 1rem var(--body);color:var(--label);background:var(--face);white-space:nowrap;
+  box-shadow:0 4px 0 var(--edge),0 12px 22px -8px rgba(124,58,237,.5);
+  margin-bottom:4px;
+  transition:translate .35s var(--spring),box-shadow .12s ease,filter .2s;
+}
+.btn:hover{translate:0 -2px;filter:brightness(1.07);box-shadow:0 6px 0 var(--edge),0 16px 26px -8px rgba(124,58,237,.55)}
+.btn:active{translate:0 4px;box-shadow:0 0 0 var(--edge),0 4px 10px -6px rgba(124,58,237,.5);transition-duration:.06s}
+.btn.lime{--face:var(--lime);--edge:var(--lime-edge);--label:var(--ink)}
+.btn.white{--face:var(--surface);--edge:var(--white-edge);--label:var(--text)}
+
+/* Nav */
+header{
+  position:sticky;top:0;z-index:20;
+  background:rgba(20,10,46,.62);
+  -webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);
+  border-bottom:1px solid rgba(255,255,255,.12);color:#fff;
+}
+header nav{display:flex;align-items:center;gap:24px;min-height:72px}
+.logo{display:flex;align-items:center;gap:10px;font:800 1.35rem var(--display);letter-spacing:-.02em;transition:scale .35s var(--spring)}
+.logo:hover{scale:1.05}
+.logo svg{width:34px;height:34px}
+.links{display:flex;gap:4px;list-style:none;margin-inline:auto}
+.links a{display:block;padding:8px 14px;border-radius:12px;font-weight:600;color:var(--on-dark);transition:scale .35s var(--spring),background .2s,color .2s}
+.links a:hover{scale:1.07;background:rgba(255,255,255,.1);color:#fff}
+.links a:active{scale:.95}
+header .btn{min-height:42px;padding:0 18px}
+
+/* Hero */
+.hero{
+  position:relative;isolation:isolate;overflow:hidden;color:#fff;background:var(--night);
+  margin-top:-73px;padding:calc(73px + clamp(56px,9vw,128px)) 0 clamp(72px,10vw,144px);
+}
+.blob{position:absolute;z-index:-2;border-radius:50%;filter:blur(70px);animation:drift 18s ease-in-out infinite alternate}
+.b1{width:620px;height:620px;background:var(--violet);top:-180px;left:-160px;opacity:.85}
+.b2{width:380px;height:380px;background:var(--lime);bottom:-200px;left:34%;opacity:.38;animation-delay:-6s}
+.b3{width:520px;height:520px;background:#9D4EDD;top:60px;right:-180px;opacity:.6;animation-delay:-11s}
+.b4{width:220px;height:220px;background:var(--lime);top:40px;right:22%;opacity:.22;animation-delay:-3s}
+@keyframes drift{to{transform:translate(60px,40px) scale(1.12)}}
+.hero::after{
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.22;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.hero-grid{display:grid;grid-template-columns:1.35fr minmax(320px,.85fr);gap:clamp(32px,5vw,72px);align-items:center}
+h1{font-size:clamp(3.4rem,8.6vw,7.2rem);line-height:.94;font-variation-settings:"opsz" 96}
+h1 em{font-style:normal;color:var(--lime);display:inline-block}
+.lead{margin-top:24px;max-width:46ch;font-size:1.15rem;color:var(--on-dark)}
+.cta{display:flex;flex-wrap:wrap;gap:14px;margin-top:32px}
+
+/* PIN card */
+.card{background:var(--surface);color:var(--text);border-radius:var(--radius);box-shadow:var(--shadow)}
+.join{scroll-margin-top:84px;overflow:clip;box-shadow:var(--shadow-lift);min-width:0}
+.viewport{overflow:clip;transition:height .5s var(--spring)}
+.track{display:flex;align-items:flex-start;transition:transform .55s cubic-bezier(.3,1.2,.5,1)}
+.panel{flex:0 0 100%;min-width:0;padding:clamp(18px,3vw,30px)}
+.join h2{font-size:1.75rem}
+.join h2:focus{outline:0}
+.join p{color:var(--muted);font-size:.95rem;margin-top:6px}
+.join legend{padding:0}
+.join fieldset{margin-top:22px;min-width:0}
+.join label{margin-top:22px}
+.join legend,.join label{display:block;margin-bottom:8px;font-weight:700;font-size:.9rem}
+.join fieldset{border:0}
+.boxes{display:flex;gap:clamp(5px,1.4vw,9px)}
+.boxes input,.field{
+  border:2px solid var(--line);border-radius:var(--radius);background:var(--paper);color:var(--text);text-align:center;
+  transition:border-color .2s,box-shadow .2s,translate .35s var(--spring);
+}
+.boxes input{flex:1;min-width:0;width:100%;height:68px;font:800 2rem var(--display)}
+.boxes input:hover,.field:hover{translate:0 -2px}
+.boxes input:focus,.field:focus{outline:3px solid var(--ring);outline-offset:2px;border-color:var(--violet)}
+.boxes.bad input{border-color:var(--error)}
+.field{width:100%;height:64px;font:800 1.5rem var(--display);border-radius:var(--radius)}
+.join .go{width:100%;min-height:56px;margin-top:16px;font-size:1.15rem}
+.join .go:disabled{opacity:.5;cursor:not-allowed;translate:none;filter:none}
+.join .msg{min-height:1.5em;margin-top:12px;font-weight:600;text-align:center;color:var(--error-text)}
+.back{border:0;background:none;cursor:pointer;font:700 .9rem var(--body);color:var(--accent);padding:4px 0;margin-bottom:8px;transition:translate .35s var(--spring)}
+.back:hover{translate:-4px 0}
+
+/* Blitzers */
+.blitzers{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px;max-height:min(46vh,380px);overflow-y:auto;padding:8px;margin-inline:-8px;overscroll-behavior:contain}
+.shophint{margin-top:10px;font-size:.85rem;color:var(--muted)}.shophint a{color:var(--accent);font-weight:700;text-decoration:underline}
+.rfilter{display:flex;gap:6px;overflow-x:auto;padding:4px 2px 6px;margin-top:10px}
+.rfilter button{flex:none;border:2px solid var(--line);background:var(--surface);color:var(--text);border-radius:999px;padding:6px 12px;font:700 .8rem var(--body);cursor:pointer}
+.rfilter button[aria-pressed="true"]{background:var(--violet);border-color:var(--violet-edge);color:#fff}
+.blitzer .skin{height:3rem}
+.blitzer .nm{font-size:.68rem;font-weight:700;line-height:1.1;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bento .emoji .skin{height:1em}.classic .emoji .skin{height:1em}
+.cover>span .skin{height:1.1em}
+.face-badge .skin{height:3.4rem}
+.pulse .skin,#me .skin{height:4.5rem}
+.blitzer{
+  color:var(--text);
+  --c:var(--muted);--bg:var(--paper);
+  display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;padding:10px 2px 8px;cursor:pointer;
+  border:2px solid transparent;border-radius:var(--radius);background:var(--bg);font-family:var(--body);
+  transition:translate .35s var(--spring),scale .35s var(--spring),box-shadow .25s,border-color .2s;
+}
+.blitzer:hover{translate:0 -4px;scale:1.04}
+.blitzer:active{scale:.95}
+.blitzer .face{font-size:2.1rem;line-height:1.15}
+.blitzer .rarity{font-size:.62rem;font-weight:700;color:var(--c)}
+.blitzer[data-r="Rare"]{--c:#2563EB;--bg:#EFF4FF}
+.blitzer[data-r="Epic"]{--c:var(--accent);--bg:var(--violet-soft)}
+.blitzer[data-r="Legendary"]{--c:#92400E;--bg:#FEF3C7}
+[data-theme="dark"] .blitzer[data-r="Rare"]{--c:#93C5FD;--bg:#162450}
+[data-theme="dark"] .blitzer[data-r="Legendary"]{--c:#FCD34D;--bg:#3D2A0C}
+.blitzer[aria-pressed="true"]{border-color:var(--c);box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 22%,transparent),0 0 24px 4px color-mix(in srgb,var(--c) 60%,transparent);scale:1.06}
+.blitzer[aria-pressed="true"] .face{animation:bounce .8s var(--spring)}
+
+/* Waiting */
+.waiting{text-align:center}
+.pulse{width:132px;height:132px;margin:12px auto 20px;border-radius:50%;display:grid;place-items:center;font-size:4.5rem;background:var(--violet-soft);animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{0%,100%{scale:1;box-shadow:0 0 0 0 rgba(124,58,237,.35)}50%{scale:1.06;box-shadow:0 0 0 18px rgba(124,58,237,0)}}
+.join .name{font:800 1.6rem var(--display);color:var(--text);overflow-wrap:anywhere;margin:14px 0 18px}
+@media (max-width:480px){.blitzers{grid-template-columns:repeat(3,1fr)}}
+.shake{animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-8px)}50%{transform:translateX(7px)}75%{transform:translateX(-4px)}}
+
+/* Sections */
+section[id]{scroll-margin-top:72px}
+.block{padding:clamp(64px,9vw,112px) 0}
+.block h2{font-size:clamp(2rem,4.4vw,3.2rem);max-width:18ch}
+.block .sub{color:var(--muted);margin-top:14px;max-width:54ch}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:40px}
+.tile{
+  display:block;padding:24px;border:1px solid var(--line);text-align:left;
+  transition:translate .45s var(--spring),box-shadow .3s,rotate .45s var(--spring);
+}
+a.tile:hover,button.tile:hover{translate:0 -8px;rotate:-.6deg;box-shadow:var(--shadow-lift)}
+a.tile:active,button.tile:active{translate:0 -2px;scale:.98}
+button.tile{font:inherit;cursor:pointer;width:100%}
+.tile h3{font-size:1.45rem;margin:18px 0 8px}
+.tile p{color:var(--muted)}
+.bento{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:minmax(280px,auto);gap:20px;margin-top:40px}
+.bento .tile{display:flex;flex-direction:column;align-items:flex-start}
+.bento a.tile:hover,.bento a.tile:focus-visible{translate:0 -8px;rotate:-1.5deg;box-shadow:var(--shadow-lift)}
+.bento .emoji{display:block;font-size:4.5rem;line-height:1;margin-bottom:auto;transform-origin:50% 100%}
+.bento a.tile:hover .emoji,.bento a.tile:focus-visible .emoji{animation:bounce .8s var(--spring) infinite}
+@keyframes bounce{0%,100%{transform:translateY(0) scale(1)}15%{transform:translateY(0) scale(1.12,.88)}50%{transform:translateY(-18px) scale(.95,1.07)}80%{transform:translateY(0) scale(1.08,.92)}}
+.bento .tile h3{margin-top:20px}
+.tag{margin-top:16px;padding:4px 12px;border-radius:999px;background:var(--violet-soft);color:var(--accent);font-weight:700;font-size:.85rem}
+.bento .classic{grid-column:span 2;grid-row:span 2;padding:clamp(26px,3.5vw,44px);background:linear-gradient(145deg,var(--violet),var(--violet-edge));border-color:transparent;color:#fff}
+.classic .emoji{font-size:clamp(6rem,12vw,10rem)}
+.bento .classic h3{font-size:clamp(2.4rem,4.5vw,3.6rem)}
+.classic p{color:#fff;font-size:1.15rem}
+.classic .tag{background:var(--lime);color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
+.chips button{
+  min-height:42px;border:2px solid var(--line);background:var(--surface);border-radius:999px;padding:0 20px;cursor:pointer;
+  font:700 .95rem var(--body);color:var(--text);box-shadow:var(--shadow);
+  transition:scale .35s var(--spring),background .2s,color .2s;
+}
+.chips button:hover{scale:1.07}
+.chips button:active{scale:.95}
+.chips button[aria-pressed="true"]{background:var(--violet);border-color:var(--violet);color:#fff}
+.alt{background:var(--violet-soft)}
+/* Trending */
+.row-head{display:flex;justify-content:space-between;align-items:flex-end;gap:20px}
+.arrows{display:flex;gap:10px}
+.arrows .btn{width:48px;padding:0;font-size:1.3rem}
+.row{
+  display:grid;grid-auto-flow:column;grid-auto-columns:min(290px,82%);gap:20px;list-style:none;
+  overflow-x:auto;scroll-snap-type:x mandatory;padding:20px 4px 32px;margin:12px -4px 0;scrollbar-width:thin;
+}
+.quiz{scroll-snap-align:start;scroll-margin-inline:4px;display:flex;flex-direction:column;border:1px solid var(--line);overflow:hidden;transition:translate .45s var(--spring),rotate .45s var(--spring),box-shadow .3s}
+.quiz:hover,.quiz:focus-within{translate:0 -8px;rotate:-.6deg;box-shadow:var(--shadow-lift)}
+.cover{position:relative;height:150px;display:grid;place-items:center;font-size:4rem;background:linear-gradient(135deg,var(--a),var(--b))}
+.cover .btn{position:absolute;right:12px;bottom:10px;min-height:42px;padding:0 22px;opacity:0;translate:0 8px;transition:opacity .2s,translate .35s var(--spring),box-shadow .12s}
+.quiz:hover .btn,.quiz:focus-within .btn{opacity:1;translate:0 0}
+.quiz .cover .btn:active{translate:0 4px}
+@media (hover:none){.cover .btn{opacity:1;translate:0 0}}
+.quiz-body{display:flex;flex-direction:column;flex:1;padding:16px}
+.quiz h3{font-size:1.2rem;line-height:1.2}
+.meta{color:var(--muted);font-size:.9rem;margin:8px 0 16px}
+.by{display:flex;align-items:center;gap:10px;margin-top:auto;font-weight:600;font-size:.9rem}
+.avatar{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--violet-soft);color:var(--accent);font-weight:700;font-size:.75rem}
+.note{color:var(--muted);font-size:.85rem}
+
+#discover{padding-top:0}
+
+/* How it works */
+.steps{counter-reset:s;list-style:none}
+.steps li{counter-increment:s;padding:24px}
+.steps li::before{content:counter(s);display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:var(--violet);color:#fff;font:800 1.3rem var(--display)}
+.steps h3{font-size:1.3rem;margin:18px 0 8px}
+.steps p{color:var(--muted)}
+.band{margin-top:40px;display:flex;flex-wrap:wrap;gap:24px;align-items:center;justify-content:space-between;padding:clamp(28px,4vw,48px);background:var(--night);color:#fff}
+.band h3{font-size:clamp(1.6rem,3vw,2.2rem)}
+footer{background:var(--night);color:var(--on-dark);padding:56px 0 32px;font-size:.95rem}
+.foot{display:flex;flex-wrap:wrap;gap:32px;justify-content:space-between;align-items:center}
+.foot .logo{color:#fff;margin-bottom:8px}
+.foot nav{display:flex;flex-wrap:wrap;gap:8px 24px;min-height:0}
+.foot nav a{display:inline-block;transition:scale .35s var(--spring),color .2s}
+.foot nav a:hover{scale:1.08;color:var(--lime)}
+.social{display:flex;gap:12px}
+.social a{width:44px;height:44px;display:grid;place-items:center;border-radius:12px;background:rgba(255,255,255,.08);color:#fff;transition:translate .35s var(--spring),background .2s,color .2s}
+.social a:hover{translate:0 -4px;background:var(--lime);color:var(--ink)}
+.social svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.copy{margin-top:40px;padding-top:24px;border-top:1px solid rgba(255,255,255,.12);font-size:.85rem}
+
+@media (max-width:900px){
+  .hero-grid,.grid{grid-template-columns:1fr}
+  .bento{grid-template-columns:1fr 1fr}
+}
+@media (max-width:560px){
+  .bento{grid-template-columns:1fr;grid-auto-rows:auto}
+  .bento .classic{grid-column:auto;grid-row:auto}
+  .bento .emoji{margin-bottom:0}
+}
+.menu{display:none;width:48px;height:48px;flex:none;border:0;border-radius:var(--radius-btn);background:rgba(255,255,255,.12);color:#fff;cursor:pointer;place-items:center;transition:scale .35s var(--spring)}
+.menu:hover{scale:1.07}
+.menu:active{scale:.95}
+.menu svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+@media (max-width:960px){
+  header nav{gap:10px;position:relative}
+  header .btn{margin-left:auto}
+  .menu{display:grid}
+  .links{display:none;position:absolute;top:100%;left:0;right:0;flex-direction:column;gap:4px;margin:6px 0 0;padding:8px;border-radius:var(--radius);background:var(--night);box-shadow:var(--shadow-lift);border:1px solid rgba(255,255,255,.14)}
+  .links.open{display:flex}
+  .links a{padding:12px 16px;font-size:1rem}
+  .foot nav a,.back{min-height:44px;display:inline-flex;align-items:center}
+}
+@media (max-width:380px){.logo span{display:none}}
+/* Join states */
+.face-badge{width:112px;height:112px;margin:4px auto 18px;border-radius:50%;display:grid;place-items:center;font-size:3.6rem;background:var(--violet-soft)}
+.track.jump{transition:none}
+.track.jump .panel:not([inert]){animation:appear .45s var(--spring)}
+@keyframes appear{from{opacity:0;scale:.92}}
+.viewport[inert]{opacity:.5}
+.net{position:fixed;z-index:40;left:50%;bottom:20px;translate:-50% 0;display:flex;align-items:center;gap:12px;max-width:calc(100% - 32px);padding:12px 20px;border-radius:var(--radius);background:var(--night);color:#fff;font-weight:700;white-space:nowrap;box-shadow:var(--shadow-lift);border:1px solid rgba(255,255,255,.18);animation:appear .45s var(--spring)}
+.net[hidden]{display:none}
+.spinner{width:20px;height:20px;border-radius:50%;border:3px solid rgba(255,255,255,.25);border-top-color:var(--lime);animation:spin .8s linear infinite}
+@keyframes spin{to{rotate:360deg}}
+.net.back{background:var(--lime);color:var(--ink)}
+.net.back .spinner{display:none}
+
+/* Skeleton cards: the real cards with their content masked, so nothing jumps when it arrives */
+.row.loading .quiz{translate:none;rotate:none;box-shadow:var(--shadow)}
+.row.loading .cover>*,.row.loading .by>*{visibility:hidden}
+.row.loading .cover,.row.loading h3,.row.loading .meta,.row.loading .by{
+  background:linear-gradient(100deg,var(--violet-soft) 30%,var(--paper) 50%,var(--violet-soft) 70%) 0 0/300% 100%;
+  animation:shimmer 1.4s linear infinite;
+}
+.row.loading h3,.row.loading .meta,.row.loading .by{color:transparent;border-radius:var(--radius-btn);user-select:none}
+.row.loading h3{width:85%;height:24px;overflow:hidden}
+.row.loading .meta{width:60%;height:16px;overflow:hidden}
+.row.loading .by{width:45%;height:32px;overflow:hidden}
+.arrows .btn:disabled{opacity:.5;cursor:default;translate:none;filter:none}
+@keyframes shimmer{from{background-position:100% 0}to{background-position:0 0}}
+
+/* Player answer screen: the question on top, then four coloured answers (shape + text). In demo mode there is no text, so it stays shapes-only. */
+.pad{position:fixed;inset:0;z-index:35;display:flex;flex-direction:column;gap:10px;padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));background:var(--night);color:#fff;touch-action:manipulation}
+.pad[hidden]{display:none}
+.pad-top{display:flex;align-items:center;gap:10px;font-weight:700}
+.pad-top .who{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pad-top .face{font-size:1.8rem}
+.pad-top .btn{min-height:44px;padding:0 18px}
+.shapes{flex:1;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:12px}
+.pq{flex:none;max-height:32vh;overflow:auto;padding:14px 18px;border-radius:var(--radius);background:#fff;color:var(--ink);text-align:center;font:800 clamp(1.15rem,4.6vw,1.8rem)/1.2 var(--display)}
+.pq[hidden]{display:none}
+.shapes button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:10px;overflow-wrap:anywhere;border:0;border-radius:var(--radius);background:var(--c);color:var(--on);cursor:pointer;font-size:min(22vw,22vh);line-height:1;box-shadow:inset 0 -6px 0 var(--edge);transition:scale .35s var(--spring),opacity .3s}
+.shapes button i{font-style:normal;font-size:1em;line-height:1}
+.shapes button .t{font:800 clamp(1.2rem,5.6vw,2rem)/1.15 var(--display);max-height:100%;overflow:hidden}
+.shapes button .t:empty{display:none}
+.pad.has-text .shapes button i{font-size:min(10vw,9vh)}
+.shapes button:hover{filter:brightness(1.07)}
+.shapes button:active{scale:.96;box-shadow:inset 0 -2px 0 var(--edge)}
+.shapes button.chosen{outline:6px solid #fff;outline-offset:-10px}
+.shapes button.dim{opacity:.25}
+.shapes button:disabled{cursor:default}
+.sent{position:absolute;left:50%;top:50%;translate:-50% -50%;width:max-content;max-width:calc(100% - 40px);padding:16px 24px;border-radius:var(--radius);background:#fff;color:var(--ink);text-align:center;font:800 1.4rem var(--display);box-shadow:var(--shadow-lift)}
+.sent:empty{display:none}
+
+.theme{flex:none;width:48px;height:48px;display:grid;place-items:center;border:0;border-radius:var(--radius-btn);background:rgba(255,255,255,.12);color:#fff;cursor:pointer;transition:scale .35s var(--spring),background .2s}
+.theme:hover{scale:1.07;background:rgba(255,255,255,.2)}
+.theme:active{scale:.95}
+.theme svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.theme .sun,[data-theme="dark"] .theme .moon{display:none}
+[data-theme="dark"] .theme .sun{display:block}
+@media (max-width:760px){.logo{min-height:44px;min-width:44px}}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  :is(a,button,.tile,.quiz,.thumb,.qcard,.answer,.blitzer,.card):is(:hover,:active,:focus-within){translate:none!important;rotate:none!important;scale:none!important}
+}
+/* Narrow phones: no room for both; the hero has its own "Host a game" button */
+@media (max-width:480px){header nav>a.btn{display:none}header nav>a.btn+*{margin-left:auto}header nav>.logo{margin-right:auto}}
+
+/* ---- Colour layer: bright hero, a colour for every game mode, rainbow accents (works in light and dark) ---- */
+header{background:rgba(91,33,182,.72)}
+.hero{background:linear-gradient(135deg,#4C1D95 0%,#7C3AED 38%,#C026D3 72%,#F97316 115%)}
+.b1{background:#F472B6;opacity:.7}
+.b2{background:#A3E635;opacity:.55}
+.b3{background:#22D3EE;opacity:.55}
+.b4{background:#FACC15;opacity:.55}
+.block h2::after{content:"";display:block;width:88px;height:8px;border-radius:99px;margin-top:14px;background:linear-gradient(90deg,#7C3AED,#DB2777,#FACC15,#A3E635)}
+.alt{background:linear-gradient(180deg,var(--violet-soft),#FDE7F3)}
+:root[data-theme="dark"] .alt{background:linear-gradient(180deg,#1D1340,#2A1450)}
+.bento .tile{border-color:transparent;color:#fff;box-shadow:0 8px 0 rgba(20,10,46,.18),var(--shadow)}
+.bento .tile p{color:rgba(255,255,255,.95)}
+.bento .tile .tag{background:rgba(255,255,255,.28);color:#fff}
+.bento .tile .emoji .skin{filter:drop-shadow(0 8px 0 rgba(20,10,46,.22))}
+.bento .classic{background:linear-gradient(160deg,#A855F7 0%,#7C3AED 45%,#DB2777 100%)}
+.bento .classic .tag{background:var(--lime);color:var(--ink)}
+.bento .tile:nth-child(2){background:linear-gradient(160deg,#22D3EE,#1D4ED8)}
+.bento .tile:nth-child(3){background:linear-gradient(160deg,#FDE047,#F59E0B);color:var(--ink)}
+.bento .tile:nth-child(3) p{color:rgba(27,16,51,.85)}
+.bento .tile:nth-child(3) .tag{background:rgba(27,16,51,.14);color:var(--ink)}
+.bento .tile:nth-child(4){background:linear-gradient(160deg,#2DD4BF,#15803D)}
+.bento .tile:nth-child(5){background:linear-gradient(160deg,#F472B6,#B91C1C)}
+.bento .tile:nth-child(n+2) .tag{margin-top:auto}
+.steps li:nth-child(1)::before{background:#2563EB}
+.steps li:nth-child(2)::before{background:#DB2777}
+.steps li:nth-child(3)::before{background:#15803D}
+.steps li{border-top:6px solid var(--violet)}
+.steps li:nth-child(1){border-top-color:#2563EB}.steps li:nth-child(2){border-top-color:#DB2777}.steps li:nth-child(3){border-top-color:#15803D}
+.hero .lead{color:#fff;text-shadow:0 1px 10px rgba(60,10,90,.35)}
+.band{background:linear-gradient(120deg,#5B21B6,#C026D3 55%,#F97316)}
+.band .btn.lime{--face:var(--lime)}
+.quiz{box-shadow:0 8px 0 rgba(124,58,237,.14),var(--shadow)}
+.chips button[aria-pressed="false"]:hover{background:var(--violet-soft)}
+
+/* ---- Every section uses the hero's violet-to-pink ---- */
+body{background:linear-gradient(135deg,#6D28D9,#A21CAF 55%,#DB2777) fixed}
+:root[data-theme="dark"] body{background:linear-gradient(135deg,#3B0F7A,#701A75 55%,#9D174D) fixed}
+.block,.alt{background:transparent}
+.block h2,.block .sub,.alt h2,.alt .sub{color:#fff}
+footer{background:linear-gradient(120deg,#3B0764,#86198F 70%,#BE185D)}
+.card.join,:root[data-theme="dark"] .card.join{background:linear-gradient(160deg,#3B1180,#7E1D8F);color:#fff}
+.card.join .sub,.card.join label{color:#F5E9FF}
+.boxes input{background:#fff;color:#1B1033;border-color:#F0ABFC}
+.btn.go{background:linear-gradient(90deg,#7C3AED,#DB2777);--edge:#86198F}
+/* ---- Answer screen: alive, colourful, animated ---- */
+.pad{background:radial-gradient(700px 420px at 15% -5%,rgba(244,114,182,.55),transparent 60%),radial-gradient(700px 420px at 100% 100%,rgba(34,211,238,.4),transparent 60%),linear-gradient(160deg,#3B0F7A,#1B0A3A);background-size:140% 140%,140% 140%,auto;overflow:hidden}
+.pad::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;z-index:5}
+.pad>*{position:relative;z-index:1}
+.ptime{flex:none;position:relative;height:22px;border-radius:99px;background:rgba(0,0,0,.35);overflow:hidden;box-shadow:inset 0 2px 0 rgba(0,0,0,.25)}
+.ptime[hidden]{display:none}
+.ptime i{position:absolute;inset:0 auto 0 0;width:100%;border-radius:99px;background:linear-gradient(90deg,#A3E635,#FACC15 60%,#F43F5E)}
+.ptime b{position:absolute;inset:0;display:grid;place-items:center;font:800 .8rem var(--display);color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.pq{border:4px solid transparent;background:linear-gradient(#fff,#fff) padding-box,linear-gradient(90deg,#F472B6,#C026D3) border-box;box-shadow:0 0 18px rgba(244,114,182,.3)}
+.shapes button{--glow:var(--c);position:relative;overflow:hidden}
+.shapes button::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.35) 50%,transparent 65%);transform:translateX(-120%)}
+.shapes button.correct{outline:6px solid #A3E635;outline-offset:-10px;box-shadow:inset 0 -6px 0 var(--edge),0 0 40px 10px rgba(163,230,53,.9)}
+.sent:not(:empty){animation:sentPop .55s var(--spring)}
+@keyframes sentPop{from{opacity:0;scale:.4;rotate:-6deg}}
+@media (prefers-reduced-motion:no-preference){
+  .pad{animation:padHue 10s ease-in-out infinite alternate}
+  @keyframes padHue{to{background-position:30% 40%,70% 60%,0 0}}
+  .pad.fresh .pq{animation:qIn .7s var(--spring) both}
+  @keyframes qIn{from{opacity:0;transform:translateY(-40px) scale(.85) rotate(-2deg)}60%{transform:translateY(6px) scale(1.03)}}
+  @keyframes tileIn{from{opacity:0;transform:translateY(60px) scale(.6) rotate(-8deg)}}
+  .shapes button:nth-child(2){--i:1}.shapes button:nth-child(3){--i:2}.shapes button:nth-child(4){--i:3}
+  .shapes button:not(:disabled){animation:tileIn .6s var(--spring) calc(var(--i,0) * .1s) backwards,tileGlow 2.2s ease-in-out calc(.9s + var(--i,0) * .2s) infinite}
+  @keyframes tileGlow{50%{box-shadow:inset 0 -6px 0 var(--edge),0 0 26px 6px color-mix(in srgb,var(--c) 70%,#fff)}}
+  .shapes button:not(:disabled):hover::after{animation:shine .8s}
+  @keyframes shine{to{transform:translateX(120%)}}
+  .shapes button i{display:inline-block;animation:shapeBob 2.4s ease-in-out infinite}
+  .shapes button:nth-child(2) i{animation-delay:-.6s}.shapes button:nth-child(3) i{animation-delay:-1.2s}.shapes button:nth-child(4) i{animation-delay:-1.8s}
+  @keyframes shapeBob{50%{transform:translateY(-8px) rotate(8deg)}}
+  .shapes button.chosen{animation:chosenPulse .6s var(--spring)}
+  @keyframes chosenPulse{40%{transform:scale(1.07) rotate(-1.5deg)}}
+  .shapes button.correct{animation:correctBeat .8s var(--spring) 2}
+  @keyframes correctBeat{50%{transform:scale(1.08)}}
+  .pad.is-right::after{background:radial-gradient(circle,rgba(163,230,53,.75),transparent 70%);animation:flash 1s ease-out}
+  .pad.is-wrong::after{background:radial-gradient(circle,rgba(244,63,94,.7),transparent 70%);animation:flash 1s ease-out}
+  .pad.is-wrong .shapes{animation:padShake .5s}
+  @keyframes flash{0%{opacity:1}100%{opacity:0}}
+  @keyframes padShake{20%{transform:translateX(-10px)}40%{transform:translateX(9px)}60%{transform:translateX(-6px)}80%{transform:translateX(4px)}}
+  .ptime.low i{animation:lowPulse .5s ease-in-out infinite alternate}
+  @keyframes lowPulse{to{filter:brightness(1.4)}}
+}
+
+/* ---- Game modes: ten colourful cards ---- */
+.modegrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:22px;margin-top:40px}
+.mcard{position:relative;display:flex;flex-direction:column;gap:8px;overflow:hidden;padding:22px 22px 20px;border-radius:24px;color:#fff;text-decoration:none;background:linear-gradient(145deg,var(--a),var(--b));box-shadow:0 8px 0 rgba(0,0,0,.22);transition:translate .25s var(--spring),rotate .25s var(--spring),box-shadow .25s}
+.mcard::before{content:"";position:absolute;inset:0;background:radial-gradient(circle,rgba(255,255,255,.16) 2px,transparent 2.5px) 0 0/22px 22px;pointer-events:none}
+.mcard>*{position:relative}
+.mcard:hover,.mcard:focus-visible{translate:0 -8px;rotate:-1deg;box-shadow:0 14px 0 rgba(0,0,0,.22),0 0 30px rgba(244,114,182,.5)}
+.mcard .mascot{height:5.4rem;display:flex;align-items:flex-end;justify-content:space-between}
+.mcard .mascot .skin{height:5.4rem;filter:drop-shadow(0 6px 0 rgba(0,0,0,.25));transition:transform .3s var(--spring)}
+.mcard:hover .mascot .skin{transform:translateY(-8px) rotate(6deg) scale(1.08)}
+.mcard .micon{font-size:2.4rem;line-height:1}
+.mcard h3{font-size:1.55rem;color:#fff}
+.mcard p{color:rgba(255,255,255,.95)}
+.mcard .how{margin-top:auto;padding-top:10px;font-size:.92rem;opacity:.95;border-top:2px dashed rgba(255,255,255,.35)}
+.mcard .play{align-self:flex-start;margin-top:8px;padding:8px 18px;border-radius:12px;background:#fff;color:#1B1033;font:800 1rem var(--display);box-shadow:0 4px 0 rgba(0,0,0,.2)}
+.mcard .new{position:absolute;top:14px;right:14px;padding:3px 12px;border-radius:99px;background:#A3E635;color:#1B1033;font:800 .78rem var(--display);text-transform:uppercase;letter-spacing:.04em}
+</style>
+</head>
+<body>
+
+<header>
+  <nav class="wrap" aria-label="Main">
+    <a class="logo" href="#top" aria-label="BrainBlitz home">
+      <svg viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="10" fill="#7C3AED"/><path d="M19 5 9 19h7l-2 10 11-15h-7z" fill="#A3E635"/></svg>
+      <span>BrainBlitz</span>
+    </a>
+    <ul class="links" id="links">
+      <li><a href="discover.html">Discover</a></li>
+      <li><a href="#modes">Game Modes</a></li>
+      <li><a href="#teachers">For Teachers</a></li>
+      <li><a href="create.html">Create Quiz</a></li>
+    </ul>
+    <a class="btn lime" href="create.html">Host a game</a>
+    <button class="theme" type="button" id="theme" aria-label="Dark mode" aria-pressed="false">
+      <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500z"/></svg>
+      <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.500 1.500M17.500 17.500 19 19M5 19l1.500-1.500M17.500 6.500 19 5"/></svg>
+    </button>
+    <button class="menu" type="button" id="menu" aria-label="Menu" aria-expanded="false" aria-controls="links"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  </nav>
+</header>
+
+<main id="top">
+  <section class="hero" data-fx-float>
+    <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div class="blob b4"></div>
+    <div class="wrap hero-grid">
+      <div>
+        <h1>Make learning a <em>game.</em></h1>
+        <p class="lead">Host a live quiz on the big screen. Your students join from their own devices and race to the right answer.</p>
+        <div class="cta">
+          <a class="btn lime glowbtn" href="create.html">Host a game</a>
+          <a class="btn white" href="#modes">See game modes</a>
+        </div>
+      </div>
+
+      <div class="card join glow" id="join">
+        <div class="viewport" id="viewport">
+          <div class="track" id="track">
+            <form class="panel" id="pinForm" novalidate>
+              <h2 tabindex="-1">Join a game</h2>
+              <p>Type the PIN on your teacher’s screen.</p>
+              <fieldset aria-describedby="pinMsg">
+                <legend>Game PIN</legend>
+                <div class="boxes" id="boxes"><input inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" aria-label="Digit 1 of 6"><input inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Digit 2 of 6"><input inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Digit 3 of 6"><input inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Digit 4 of 6"><input inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Digit 5 of 6"><input inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Digit 6 of 6"></div>
+              </fieldset>
+              <button class="btn go" type="submit">Enter</button>
+              <p class="msg" id="pinMsg" role="alert"></p>
+            </form>
+
+            <form class="panel" id="nameForm" novalidate inert>
+              <button class="back" type="button" data-back="0">← Back</button>
+              <h2>Pick a nickname</h2>
+              <p>This is the name your class will see.</p>
+              <label for="nick">Nickname</label>
+              <input class="field" id="nick" maxlength="20" autocomplete="off" aria-describedby="nameMsg">
+              <button class="btn go" type="submit">Next</button>
+              <p class="msg" id="nameMsg" role="alert"></p>
+            </form>
+
+            <form class="panel" id="avatarForm" inert>
+              <button class="back" type="button" data-back="1">← Back</button>
+              <h2 tabindex="-1">Choose your Blitzer</h2>
+              <div class="rfilter" id="rfilter" role="group" aria-label="Rarity"></div>
+              <div class="blitzers" id="blitzers" role="group" aria-label="Blitzers"></div>
+              <p class="shophint" id="shophint"></p>
+              <button class="btn go" type="submit" id="ready" disabled>Let’s go</button>
+            </form>
+
+            <div class="panel waiting" id="waiting" inert>
+              <div class="pulse" id="me" aria-hidden="true"></div>
+              <h2 tabindex="-1">You’re in! 🎉</h2>
+              <p>See your name on the screen?</p>
+              <p class="name" id="myName"></p>
+              <button class="btn white" type="button" id="leave">Leave game</button>
+            </div>
+            <div class="panel waiting stop" inert>
+              <div class="face-badge" data-skin="sloth" aria-hidden="true"></div>
+              <h2 tabindex="-1">Game is full</h2>
+              <p>There’s no room left in this one. Ask your teacher about the next round.</p>
+              <button class="btn go retry" type="button">Try another PIN</button>
+            </div>
+            <div class="panel waiting stop" inert>
+              <div class="face-badge" data-skin="skater" aria-hidden="true"></div>
+              <h2 tabindex="-1">Game already started</h2>
+              <p>This one’s underway. Ask your teacher to let you into the next round.</p>
+              <button class="btn go retry" type="button">Try another PIN</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block alt light" id="modes">
+    <div class="wrap">
+      <h2>Game Modes</h2>
+      <p class="sub">Same questions, ten different ways to play. Pick the one that suits your class, then host it in one click.</p>
+      <div class="modegrid" id="modeGrid"></div>
+    </div>
+  </section>
+
+  <section class="block light" id="trending">
+    <div class="wrap">
+      <div class="row-head">
+        <h2>Trending Quizzes</h2>
+        <div class="arrows">
+          <button class="btn white" type="button" data-dir="-1" aria-label="Scroll quizzes left">←</button>
+          <button class="btn white" type="button" data-dir="1" aria-label="Scroll quizzes right">→</button>
+        </div>
+      </div>
+      <ul class="row" id="row" tabindex="0" aria-label="Trending quizzes">
+        <li class="card quiz">
+          <div class="cover" style="--a:#312E81;--b:#7C3AED"><span data-skin="astronaut" aria-hidden="true"></span><button class="btn lime play" type="button" aria-label="Play Solar System Showdown">▶ Play</button></div>
+          <div class="quiz-body">
+            <h3>Solar System Showdown</h3>
+            <p class="meta">15 questions · 12.4k plays</p>
+            <p class="by"><span class="avatar" aria-hidden="true">MR</span>Ms. Rivera</p>
+          </div>
+        </li>
+        <li class="card quiz">
+          <div class="cover" style="--a:#A3E635;--b:#2DD4BF"><span data-skin="botty" aria-hidden="true"></span><button class="btn lime play" type="button" aria-label="Play Times Tables Turbo">▶ Play</button></div>
+          <div class="quiz-body">
+            <h3>Times Tables Turbo</h3>
+            <p class="meta">20 questions · 9.8k plays</p>
+            <p class="by"><span class="avatar" aria-hidden="true">MO</span>Mr. Okafor</p>
+          </div>
+        </li>
+        <li class="card quiz">
+          <div class="cover" style="--a:#38BDF8;--b:#4F46E5"><span data-skin="explorer" aria-hidden="true"></span><button class="btn lime play" type="button" aria-label="Play Capital Cities Dash">▶ Play</button></div>
+          <div class="quiz-body">
+            <h3>Capital Cities Dash</h3>
+            <p class="meta">18 questions · 8.1k plays</p>
+            <p class="by"><span class="avatar" aria-hidden="true">MC</span>Mrs. Chen</p>
+          </div>
+        </li>
+        <li class="card quiz">
+          <div class="cover" style="--a:#F472B6;--b:#9333EA"><span data-skin="mushroom" aria-hidden="true"></span><button class="btn lime play" type="button" aria-label="Play Cells and DNA">▶ Play</button></div>
+          <div class="quiz-body">
+            <h3>Cells and DNA</h3>
+            <p class="meta">12 questions · 6.3k plays</p>
+            <p class="by"><span class="avatar" aria-hidden="true">DH</span>Dr. Haddad</p>
+          </div>
+        </li>
+        <li class="card quiz">
+          <div class="cover" style="--a:#FDBA74;--b:#F43F5E"><span data-skin="wizard" aria-hidden="true"></span><button class="btn lime play" type="button" aria-label="Play Grammar Gauntlet">▶ Play</button></div>
+          <div class="quiz-body">
+            <h3>Grammar Gauntlet</h3>
+            <p class="meta">16 questions · 5.7k plays</p>
+            <p class="by"><span class="avatar" aria-hidden="true">MN</span>Ms. Novak</p>
+          </div>
+        </li>
+        <li class="card quiz">
+          <div class="cover" style="--a:#FDE047;--b:#F97316"><span data-skin="pharaoh-cat" aria-hidden="true"></span><button class="btn lime play" type="button" aria-label="Play Ancient Civilisations">▶ Play</button></div>
+          <div class="quiz-body">
+            <h3>Ancient Civilisations</h3>
+            <p class="meta">14 questions · 4.2k plays</p>
+            <p class="by"><span class="avatar" aria-hidden="true">MS</span>Mr. Silva</p>
+          </div>
+        </li>
+      </ul>
+      <p class="note" id="playmsg" role="status">Sample quizzes and play counts.</p>
+    </div>
+  </section>
+
+  <section class="block light" id="discover">
+    <div class="wrap">
+      <h2>Find a quiz for today’s lesson</h2>
+      <p class="sub">Pick a subject to see an example question.</p>
+      <div class="chips" role="group" aria-label="Subjects">
+        <button type="button" aria-pressed="true" data-q="What is 7 × 8?">Maths</button>
+        <button type="button" aria-pressed="false" data-q="Which planet is famous for its bright rings?">Science</button>
+        <button type="button" aria-pressed="false" data-q="Which river flows through Cairo?">Geography</button>
+        <button type="button" aria-pressed="false" data-q="What is the past tense of “teach”?">English</button>
+      </div>
+      <div class="card tile" style="margin-top:24px"><h3 id="sample" aria-live="polite" style="margin:0">What is 7 × 8?</h3></div>
+    </div>
+  </section>
+
+  <section class="block light" id="teachers">
+    <div class="wrap">
+      <h2>How it works</h2>
+      <ol class="grid steps">
+        <li class="card"><h3>Host</h3><p>Build or pick your quiz, then put the Game PIN on the board.</p></li>
+        <li class="card"><h3>Join</h3><p>Students enter the PIN on their own devices, with nothing to install.</p></li>
+        <li class="card"><h3>Play</h3><p>Answer live, watch the leaderboard and review the tricky questions.</p></li>
+      </ol>
+      <div class="card band">
+        <h3>Ready when your class is.</h3>
+        <a class="btn lime" href="create.html">Host a game</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="foot">
+      <div>
+        <a class="logo" href="#top"><svg viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="10" fill="#7C3AED"/><path d="M19 5 9 19h7l-2 10 11-15h-7z" fill="#A3E635"/></svg><span>BrainBlitz</span></a>
+        <p>Make learning a game.</p>
+      </div>
+      <nav aria-label="Footer">
+        <a href="#modes">Game Modes</a>
+        <a href="#trending">Trending</a>
+        <a href="#discover">Discover</a>
+        <a href="#teachers">For Teachers</a>
+        <a href="create.html">Create Quiz</a>
+      </nav>
+      <div class="social">
+        <a href="#top" aria-label="X"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l16 16M20 4 4 20"/></svg></a>
+        <a href="#top" aria-label="Instagram"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/></svg></a>
+        <a href="#top" aria-label="YouTube"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="4"/><path d="m10 9 5 3-5 3z"/></svg></a>
+      </div>
+    </div>
+    <p class="copy">© 2026 BrainBlitz</p>
+  </div>
+</footer>
+
+<div class="pad" id="pad" role="dialog" aria-modal="true" aria-label="Choose your answer" hidden>
+  <div class="pad-top"><span class="face" id="padFace" aria-hidden="true"></span><span class="who" id="padName"></span><button class="btn white" type="button" id="padLeave">Leave</button></div>
+  <div class="ptime" id="ptime" hidden aria-hidden="true"><i id="pbar"></i><b id="pnum"></b></div>
+  <p class="pq" id="padQ" hidden></p>
+  <div class="shapes" id="shapes">
+    <button type="button" aria-label="Red triangle" title="Red triangle (key 1)" style="--c:#DC2626;--edge:#991B1B;--on:#fff"><i aria-hidden="true">▲</i><span class="t"></span></button>
+    <button type="button" aria-label="Blue diamond" title="Blue diamond (key 2)" style="--c:#2563EB;--edge:#1E40AF;--on:#fff"><i aria-hidden="true">◆</i><span class="t"></span></button>
+    <button type="button" aria-label="Yellow circle" title="Yellow circle (key 3)" style="--c:#FACC15;--edge:#CA8A04;--on:#1B1033"><i aria-hidden="true">●</i><span class="t"></span></button>
+    <button type="button" aria-label="Green square" title="Green square (key 4)" style="--c:#15803D;--edge:#14532D;--on:#fff"><i aria-hidden="true">■</i><span class="t"></span></button>
+  </div>
+  <p class="sent" id="sent" role="status"></p>
+</div>
+
+<div class="net" id="net" role="status" hidden><span class="spinner" aria-hidden="true"></span><span id="netText"></span></div>
+
+<script src="pack-mascots.js"></script>
+<script src="skins.js"></script>
+<script>
+// Join flow. Front-end only: any 6-digit PIN starting with 1 is accepted.
+const $ = id => document.getElementById(id);
+const viewport = $('viewport'), track = $('track'), panels = [...track.children];
+const boxes = $('boxes'), digits = [...boxes.children], nick = $('nick');
+let step = 0, picked = null;
+
+const fit = () => viewport.style.height = panels[step].offsetHeight + 'px';
+const sizer = new ResizeObserver(fit);
+panels.forEach(p => sizer.observe(p));
+
+function go(n){
+  track.classList.toggle('jump', Math.abs(n - step) > 1);   // don't fly past other steps
+  step = n;
+  panels.forEach((p, i) => p.inert = i !== n);
+  track.style.transform = `translateX(${-100 * n}%)`;
+  fit();
+  const target = n === 0 ? digits[0] : n === 1 ? nick : panels[n].querySelector('h2');
+  target.focus({preventScroll: true});
+  if ($('join').getBoundingClientRect().top < 73) $('join').scrollIntoView({block: 'start'});
+}
+
+function shake(el){ el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
+function pinError(text){ $('pinMsg').textContent = text; boxes.classList.toggle('bad', !!text); }
+
+// Spread typed or pasted digits across the boxes and move along
+function fill(from, text){
+  const chars = text.replace(/\D/g, '').slice(0, 6);
+  if (chars.length === 6) from = 0;
+  [...chars].slice(0, 6 - from).forEach((c, i) => digits[from + i].value = c);
+  if (chars) digits[Math.min(from + chars.length, 5)].focus();
+}
+digits.forEach((box, i) => {
+  box.addEventListener('input', () => { const v = box.value; box.value = ''; pinError(''); fill(i, v); });
+  box.addEventListener('focus', () => box.select());
+  box.addEventListener('paste', e => { e.preventDefault(); pinError(''); fill(i, e.clipboardData.getData('text')); });
+  box.addEventListener('keydown', e => {
+    if (e.key === 'Backspace' && !box.value && i){ e.preventDefault(); digits[i - 1].value = ''; digits[i - 1].focus(); }
+    if (e.key === 'ArrowLeft' && i){ e.preventDefault(); digits[i - 1].focus(); }
+    if (e.key === 'ArrowRight' && i < 5){ e.preventDefault(); digits[i + 1].focus(); }
+  });
+});
+
+$('pinForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const pin = digits.map(d => d.value).join('');
+  // Demo PINs for the two "can't join" states
+  if (pin === '100000'){ pinError(''); return go(4); }   // full
+  if (pin === '199999'){ pinError(''); return go(5); }   // already started
+  if (/^1\d{5}$/.test(pin)){ pinError(''); return go(1); }
+  pinError(pin.length < 6 ? 'Enter all 6 digits.' : 'Hmm, we can\u2019t find that game');
+  shake(boxes);
+  (digits.find(d => !d.value) || digits[0]).focus();
+});
+
+$('nameForm').addEventListener('submit', e => {
+  e.preventDefault();
+  if (!nick.value.trim()){ $('nameMsg').textContent = 'Type a nickname first.'; shake(nick); return nick.focus(); }
+  go(2);
+});
+nick.addEventListener('input', () => $('nameMsg').textContent = '');
+
+// Every skin in the mascot pack. Filter by rarity; images load as they scroll into view.
+const RARITY_ORDER = ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary', 'Mythic', 'Ultra'];
+let cards = [], rarityNow = 'All';
+// Online, you can wear the skins you own (everyone starts with a free few). The offline demo has no shop, so it offers all of them.
+let allowed = new Set();      // filled in once the page has loaded and we know whether we're online
+const lazy = new IntersectionObserver(entries => entries.forEach(e => {
+  if (!e.isIntersecting) return;
+  lazy.unobserve(e.target);
+  Skin.fill(e.target, e.target.closest('.blitzer').dataset.id);
+}), {root: $('blitzers'), rootMargin: '120px'});
+function showBlitzers(rarity){
+  rarityNow = rarity;
+  [...$('rfilter').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.r === rarity));
+  const list = Skin.all().filter(c => (!allowed || allowed.has(c.id)) && (rarity === 'All' || c.rarityName === rarity));
+  $('blitzers').replaceChildren(...list.map(c => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'blitzer'; b.dataset.id = c.id; b.dataset.r = c.rarityName;
+    b.style.cssText = `--c:${c.rarityColor};--bg:color-mix(in srgb,${c.rarityColor} 14%,var(--surface))`;
+    b.setAttribute('aria-pressed', c.id === picked); b.setAttribute('aria-label', `${c.name}, ${c.rarityName}`);
+    b.innerHTML = '<span class="face"></span><span class="nm"></span><span class="rarity"></span>';
+    b.querySelector('.nm').textContent = c.name; b.querySelector('.rarity').textContent = c.rarityName;
+    b.addEventListener('click', () => {
+      cards.forEach(x => x.setAttribute('aria-pressed', x === b));
+      picked = c.id; $('ready').disabled = false;
+    });
+    return b;
+  }));
+  cards = [...$('blitzers').children];
+  cards.forEach(b => lazy.observe(b.querySelector('.face')));
+  $('blitzers').scrollTop = 0;
+  if (!list.length) $('blitzers').append(Object.assign(document.createElement('p'), {textContent: 'No skins here yet.', className: 'shophint', style: 'grid-column:1/-1'}));
+}
+$('rfilter').replaceChildren(...['All', ...RARITY_ORDER].map(r => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.textContent = r; b.dataset.r = r;
+  b.addEventListener('click', () => showBlitzers(r));
+  return b;
+}));
+showBlitzers('All');
+// Which skins this person owns: their account's (if logged in) or the free starter set
+addEventListener('load', async () => {
+  if (!window.BB || !BB.online) { allowed = null; showBlitzers(rarityNow); return; }   // offline demo: everything is free
+  let equipped = null;
+  try {
+    if (BB.token()) { const mine = await BB.api('/me/skins'); allowed = new Set(mine.owned); equipped = mine.equipped; }
+    else allowed = new Set((await BB.api('/shop/starter')).starter);
+  } catch (e) { try { allowed = new Set((await BB.api('/shop/starter')).starter); } catch (e2) { allowed = null; } }
+  if (equipped && !picked && step < 3){ picked = equipped; $('ready').disabled = false; }
+  showBlitzers(rarityNow);
+  $('shophint').replaceChildren(...(BB.token()
+    ? ['Want more? Unlock skins in the ', Object.assign(document.createElement('a'), {href: 'shop.html', textContent: 'Shop'}), ' with your coins.']
+    : ['Log in as a student to earn coins and unlock more skins.']));
+});
+
+$('avatarForm').addEventListener('submit', e => {
+  e.preventDefault();
+  if (!picked) return;
+  Skin.fill($('me'), picked); Skin.remember(picked);
+  $('myName').textContent = nick.value.trim();
+  go(3);
+  // No server yet, so the host "starting the game" is simulated
+  padTimer = setTimeout(openPad, 3000);
+});
+
+document.querySelectorAll('[data-back]').forEach(b => b.addEventListener('click', () => go(+b.dataset.back)));
+$('leave').addEventListener('click', reset);
+document.querySelectorAll('.retry').forEach(b => b.addEventListener('click', reset));
+function reset(){
+  closePad();
+  digits.forEach(d => d.value = '');
+  nick.value = ''; picked = null; $('ready').disabled = true;
+  cards.forEach(c => c.setAttribute('aria-pressed', false));
+  go(0);
+}
+
+/* Player answer screen */
+let padTimer = null;
+const shapes = [...$('shapes').children];
+const behind = () => document.querySelectorAll('header, main, footer');
+function newRound(){
+  $('sent').textContent = '';
+  const pad = $('pad'); pad.classList.remove('is-right', 'is-wrong', 'fresh'); void pad.offsetWidth; pad.classList.add('fresh');
+  shapes.forEach(b => { b.disabled = false; b.className = ''; });
+}
+function openPad(){
+  Skin.fill($('padFace'), picked || 'rookie');
+  $('padName').textContent = nick.value.trim() || 'You';
+  newRound();
+  $('pad').hidden = false;
+  behind().forEach(e => e.inert = true);
+  document.body.style.overflow = 'hidden';
+  shapes[0].focus({preventScroll: true});
+}
+function closePad(){
+  clearTimeout(padTimer);
+  $('pad').hidden = true;
+  $('pad').classList.remove('has-text'); $('padQ').hidden = true;
+  behind().forEach(e => e.inert = false);
+  document.body.style.overflow = '';
+}
+function pick(button){
+  if (button.disabled) return;
+  shapes.forEach(b => { b.disabled = true; b.className = b === button ? 'chosen' : 'dim'; });
+  $('sent').textContent = `${button.getAttribute('aria-label')} ${button.textContent} sent! Look at the host screen.`;
+  padTimer = setTimeout(() => { newRound(); shapes[0].focus({preventScroll: true}); }, 3500);
+}
+shapes.forEach(b => b.addEventListener('click', () => pick(b)));
+$('padLeave').addEventListener('click', reset);
+addEventListener('keydown', e => {
+  if (!$('pad').hidden && !$('pad').inert && !e.repeat && ['1','2','3','4'].includes(e.key)) pick(shapes[e.key - 1]);
+});
+
+/* Menu (phones) */
+function setMenu(open){
+  $('links').classList.toggle('open', open);
+  $('menu').setAttribute('aria-expanded', open);
+}
+$('menu').addEventListener('click', () => setMenu(!$('links').classList.contains('open')));
+$('links').addEventListener('click', e => { if (e.target.closest('a')) setMenu(false); });
+addEventListener('click', e => { if (!e.target.closest('header')) setMenu(false); });
+addEventListener('keydown', e => {
+  if (e.key === 'Escape' && $('links').classList.contains('open')){ setMenu(false); $('menu').focus(); }
+});
+
+/* Connection banner */
+let netTimer = null;
+function connection(online){
+  clearTimeout(netTimer);
+  // Only announce "back" if we had actually dropped
+  if (online && $('net').hidden) return;
+  $('net').hidden = false;
+  $('net').classList.toggle('back', online);
+  $('netText').textContent = online ? 'You’re back! ✓' : 'Reconnecting…';
+  viewport.inert = $('pad').inert = !online;
+  if (online) netTimer = setTimeout(() => $('net').hidden = true, 2500);
+}
+addEventListener('offline', () => connection(false));
+addEventListener('online', () => connection(true));
+if (!navigator.onLine) connection(false);
+
+const chips = document.querySelectorAll('.chips button');
+chips.forEach(c => c.addEventListener('click', () => {
+  chips.forEach(o => o.setAttribute('aria-pressed', o === c));
+  document.getElementById('sample').textContent = c.dataset.q;
+}));
+const row = document.getElementById('row');
+document.querySelectorAll('.arrows button').forEach(b => b.addEventListener('click', () =>
+  row.scrollBy({left: b.dataset.dir * row.firstElementChild.offsetWidth + b.dataset.dir * 20, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'})
+));
+row.addEventListener('click', e => {
+  if (e.target.closest('.play')) document.getElementById('playmsg').innerHTML = 'These sample cards can’t be played yet. <a href="create.html"><u>Host your own quiz</u></a>.';
+});
+
+/* Trending loading state. There's no server yet, so the wait is simulated. */
+function loading(on){
+  row.classList.toggle('loading', on);
+  row.setAttribute('aria-busy', on);
+  row.inert = on;
+  document.querySelectorAll('.arrows button').forEach(b => b.disabled = on);
+}
+const preview = new URLSearchParams(location.search).get('state');
+loading(true);
+// Start the wait once the row scrolls into view, so the skeletons are actually seen
+function loadWhenSeen(){
+  const box = row.getBoundingClientRect();
+  if (preview === 'loading' || box.top >= innerHeight || box.bottom <= 0) return;
+  removeEventListener('scroll', loadWhenSeen);
+  removeEventListener('resize', loadWhenSeen);
+  setTimeout(() => loading(false), 1200);
+}
+addEventListener('scroll', loadWhenSeen, {passive:true});
+addEventListener('resize', loadWhenSeen);
+loadWhenSeen();
+// Add ?state=full, started, reconnecting or loading to the address to preview a state
+if (preview === 'full') go(4);
+if (preview === 'started') go(5);
+if (preview === 'reconnecting') connection(false);
+if (preview === 'answer') openPad();
+</script>
+<script>
+/* Dark / light. Follows the device until the person picks one, then remembers it. */
+(() => {
+  const root = document.documentElement, button = document.getElementById('theme');
+  const system = matchMedia('(prefers-color-scheme: dark)');
+  let saved = null;
+  try { saved = localStorage.getItem('brainblitz-theme'); } catch (e) {}
+  function apply(theme){
+    root.dataset.theme = theme;
+    button.setAttribute('aria-pressed', theme === 'dark');
+    button.title = theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode';
+  }
+  apply(root.dataset.theme);
+  button.addEventListener('click', () => {
+    saved = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    apply(saved);
+    try { localStorage.setItem('brainblitz-theme', saved); } catch (e) {}
+  });
+  addEventListener('storage', e => {
+    if (e.key === 'brainblitz-theme' && e.newValue) apply(saved = e.newValue);
+  });
+})();
+</script>
+<script src="config.js"></script>
+<script src="account.js"></script>
+<script src="modes-ui.js"></script>
+<script>
+(() => {
+  const grid = document.getElementById('modeGrid');
+  if (!grid || !window.MODE_INFO) return;
+  const el = (tag, cls, text) => Object.assign(document.createElement(tag), {className: cls || '', textContent: text ?? ''});
+  grid.replaceChildren(...MODE_INFO.map(m => {
+    const a = el('a', 'mcard'); a.href = `create.html?mode=${m.id}`;
+    a.style.setProperty('--a', m.a); a.style.setProperty('--b', m.b);
+    const top = el('div', 'mascot'); top.append(Skin.span(m.skin), el('span', 'micon', m.icon)); top.lastChild.setAttribute('aria-hidden', 'true');
+    a.append(top, el('h3', '', m.name), el('p', '', m.blurb), el('p', 'how', m.how), el('span', 'play', 'Host this ▸'));
+    if (!m.live) a.append(el('span', 'new', 'New'));
+    else if (m.id === 'blitz_racer') a.append(el('span', 'new', 'Race'));
+    return a;
+  }));
+})();
+</script>
+<script src="online-player.js"></script>
+<link rel="stylesheet" href="fun.css">
+<script src="fun.js" defer></script>
+</body>
+</html>

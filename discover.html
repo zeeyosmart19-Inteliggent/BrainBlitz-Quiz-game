@@ -1,0 +1,506 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Discover | BrainBlitz</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script>
+(() => {
+  let saved = null;
+  try { saved = localStorage.getItem('brainblitz-theme'); } catch (e) {}
+  document.documentElement.dataset.theme = saved || 'light';
+})();
+</script>
+<style>
+:root{
+  --violet:#7C3AED; --violet-edge:#5B21B6; --violet-soft:#F1EBFE;
+  --lime:#A3E635; --lime-edge:#65A30D; --night:#140A2E; --ink:#1B1033; --muted:#5D5675;
+  --paper:#FAF8FF; --white:#fff; --white-edge:#CFC3EE; --line:#E6DFF7; --text:#1B1033; --accent:#6D28D9; --ring:#6D28D9;
+  --radius:16px; --radius-btn:12px; --spring:cubic-bezier(.34,1.56,.64,1);
+  --display:"Bricolage Grotesque",system-ui,sans-serif; --body:"Plus Jakarta Sans",system-ui,sans-serif;
+  --side:linear-gradient(180deg,#4C1D95,#86198F 60%,#BE185D); --side-text:#FFF; color-scheme:light;
+}
+:root[data-theme="dark"]{
+  --paper:#110A24; --white:#1D1340; --white-edge:#4E3D88; --line:#3D2E6C; --text:#F3F0FF; --muted:#BDB4DA;
+  --violet-soft:#2B1C56; --accent:#C4B5FD; --ring:#A3E635; --side:linear-gradient(180deg,#2A0F4F,#5B1566 70%,#86198F); color-scheme:dark;
+}
+*{box-sizing:border-box;margin:0}
+body{font:500 1rem/1.5 var(--body);background:var(--paper);color:var(--text);min-height:100vh;display:grid;grid-template-columns:260px 1fr}
+:focus-visible{outline:3px solid var(--ring);outline-offset:3px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+h1,h2,h3{font-family:var(--display);font-weight:800;line-height:1.1;letter-spacing:-.01em}
+
+/* sidebar */
+aside{background:var(--side);box-shadow:6px 0 30px rgba(190,24,93,.25);color:var(--side-text);padding:22px 16px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:18px}
+.logo{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font:800 1.6rem var(--display);padding:0 8px}
+.logo svg{width:36px;height:36px;flex:none}
+.create{--edge:var(--lime-edge);display:flex;align-items:center;justify-content:center;gap:10px;background:var(--lime);color:var(--ink);border-radius:var(--radius-btn);padding:13px;font:800 1.15rem var(--display);text-decoration:none;box-shadow:0 5px 0 var(--lime-edge);transition:transform .15s var(--spring),box-shadow .15s}
+.create:hover{transform:translateY(-2px);box-shadow:0 7px 0 var(--lime-edge)}
+.create:active{transform:translateY(3px);box-shadow:0 2px 0 var(--lime-edge)}
+nav ul{list-style:none;padding:0;display:grid;gap:4px}
+nav button,nav a.nl{width:100%;display:flex;align-items:center;gap:14px;border:0;background:none;color:inherit;font:600 1.05rem var(--body);padding:12px 14px;border-radius:var(--radius-btn);cursor:pointer;text-align:left;text-decoration:none;transition:background .15s,transform .15s var(--spring)}
+nav button:hover,nav a.nl:hover{background:rgba(255,255,255,.12);transform:translateX(3px)}
+nav [aria-current="page"]{background:#fff;color:#9D174D;box-shadow:0 0 22px 2px rgba(244,114,182,.8)}
+nav li:nth-child(1) .ico{background:#F472B6}nav li:nth-child(2) .ico{background:#FBBF24}nav li:nth-child(3) .ico{background:#22D3EE}nav li:nth-child(4) .ico{background:#4ADE80}nav li:nth-child(5) .ico{background:#FACC15}nav li:nth-child(6) .ico{background:#A78BFA}
+nav .ico{border-radius:10px;padding:3px 0}
+nav .ico{font-size:1.3rem;width:1.6rem;text-align:center}
+.side-foot{margin-top:auto;display:grid;gap:10px}
+.me .skin{height:2.2rem}
+.me{display:flex;gap:10px;align-items:center;padding:8px 10px;font-weight:700}
+.coinpill{margin-left:auto;background:#FEF3C7;color:#78350F;border-radius:999px;padding:2px 10px;font-weight:800;white-space:nowrap}
+.coinpill b{overflow:visible}
+.me>b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rowg{display:grid;grid-template-columns:1fr auto;gap:14px;align-items:center;background:var(--white);border:2px solid var(--line);border-radius:var(--radius);padding:14px 18px;margin-bottom:12px}
+.rowg small{display:block;color:var(--muted)}
+[hidden]{display:none!important}
+.top{position:relative;overflow:hidden;border-radius:28px;padding:clamp(20px,3.5vw,34px);color:#fff;background:linear-gradient(130deg,var(--a,#EC4899),var(--b,#8B5CF6));box-shadow:0 9px 0 var(--e,#9D174D);align-items:center!important}
+.top::before{content:"";position:absolute;inset:0;background:radial-gradient(circle,rgba(255,255,255,.2) 2px,transparent 2.5px) 0 0/24px 24px}
+.top>*{position:relative}
+.top h1{color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.15)}
+.top .sub{color:rgba(255,255,255,.95)}
+.bm .skin{height:clamp(5rem,12vw,8rem);filter:drop-shadow(0 8px 0 rgba(0,0,0,.25));animation:bmFloat 3.4s ease-in-out infinite}
+@keyframes bmFloat{50%{transform:translateY(-10px) rotate(4deg)}}
+main[data-tint="discover"]{--a:#EC4899;--b:#8B5CF6;--e:#9D174D}
+main[data-tint="mine"]{--a:#EC4899;--b:#F97316;--e:#9A3412}
+main[data-tint="games"]{--a:#D946EF;--b:#6366F1;--e:#4338CA}
+main[data-tint="favs"]{--a:#F472B6;--b:#F59E0B;--e:#B45309}
+.chip:nth-child(8n+1){--c:#EC4899}.chip:nth-child(8n+2){--c:#8B5CF6}.chip:nth-child(8n+3){--c:#06B6D4}.chip:nth-child(8n+4){--c:#22C55E}.chip:nth-child(8n+5){--c:#F59E0B}.chip:nth-child(8n+6){--c:#EF4444}.chip:nth-child(8n+7){--c:#3B82F6}.chip:nth-child(8n+8){--c:#D946EF}
+.chip{border-color:var(--c,var(--white-edge))}
+.chip[aria-pressed="true"]{background:var(--c,var(--violet));border-color:var(--c,var(--violet-edge));box-shadow:0 0 18px var(--c)}
+.search{border-color:#EC4899;box-shadow:0 5px 0 #9D174D,0 0 24px rgba(236,72,153,.35)}
+.search button{background:linear-gradient(135deg,#EC4899,#8B5CF6)}
+.sechead{grid-column:1/-1;font:800 1.35rem var(--display);margin-top:6px}
+.sechead:first-child{margin-top:0}
+.theme{border:2px solid rgba(255,255,255,.3);background:none;color:inherit;border-radius:var(--radius-btn);padding:10px;font:600 .95rem var(--body);cursor:pointer}
+
+/* main */
+main{padding:32px clamp(18px,4vw,48px) 60px;min-width:0}
+.top{display:flex;gap:20px;align-items:end;justify-content:space-between;flex-wrap:wrap}
+h1{font-size:clamp(2.2rem,5vw,3.4rem)}
+.sub{color:var(--muted);margin-top:6px}
+.search{display:flex;margin-top:22px;max-width:760px;border:3px solid var(--violet);border-radius:var(--radius);background:var(--white);box-shadow:0 5px 0 var(--violet-edge);overflow:hidden}
+.search:focus-within{outline:3px solid var(--ring);outline-offset:3px}
+.search input{flex:1;min-width:0;border:0;background:none;color:var(--text);font:500 1.15rem var(--body);padding:15px 18px;outline:0}
+.search button{border:0;background:var(--violet);color:#fff;padding:0 22px;font-size:1.3rem;cursor:pointer}
+.chips{display:flex;gap:10px;flex-wrap:wrap;margin:20px 0 6px}
+.chip{border:2px solid var(--white-edge);background:var(--white);color:var(--text);border-radius:999px;padding:8px 16px;font:700 .95rem var(--body);cursor:pointer;transition:transform .15s var(--spring)}
+.chip:hover{transform:translateY(-2px)}
+.chip[aria-pressed="true"]{background:var(--violet);border-color:var(--violet-edge);color:#fff}
+
+/* cards */
+.grid{list-style:none;padding:0;margin-top:22px;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:26px}
+.set{all:unset;box-sizing:border-box;display:block;width:100%;cursor:pointer;border-radius:var(--radius);transition:transform .2s var(--spring)}
+.set:hover{transform:translateY(-6px) rotate(-.6deg)}
+.set:focus-visible{outline:3px solid var(--ring);outline-offset:4px}
+.cover{position:relative;display:grid;place-items:center;aspect-ratio:16/10;border-radius:var(--radius);overflow:hidden;background:linear-gradient(135deg,var(--a),var(--b));box-shadow:0 6px 0 rgba(0,0,0,.18)}
+.cover::before{content:"";position:absolute;inset:0;background:radial-gradient(circle,rgba(255,255,255,.22) 2px,transparent 2.5px) 0 0/22px 22px}
+.cover .big{position:relative;font-size:4.6rem;filter:drop-shadow(0 6px 0 rgba(0,0,0,.2));transition:transform .3s var(--spring)}
+.set:hover .big{transform:scale(1.18) rotate(-8deg)}
+.cover .deco{position:absolute;font-size:1.6rem;opacity:.7}
+.cover .d1{left:12%;top:16%;transform:rotate(-14deg)}.cover .d2{right:12%;bottom:22%;transform:rotate(12deg)}
+.tag{position:absolute;left:0;top:0;background:var(--lime);color:var(--ink);font:800 .78rem var(--body);padding:5px 12px 5px 10px;border-radius:0 0 12px 0}
+.count{position:absolute;right:10px;bottom:10px;background:rgba(20,10,46,.82);color:#fff;border-radius:10px;padding:4px 10px;font:700 .85rem var(--body)}
+.set h3{font-size:1.3rem;margin-top:12px}
+.meta{color:var(--muted);font-size:.92rem;margin-top:4px;display:flex;gap:14px;flex-wrap:wrap}
+.fav{position:absolute;right:8px;top:8px;border:0;background:rgba(255,255,255,.9);width:38px;height:38px;border-radius:50%;font-size:1.15rem;cursor:pointer;z-index:2;transition:transform .15s var(--spring)}
+.fav:hover{transform:scale(1.15)}
+li{position:relative}
+.empty{text-align:center;padding:60px 10px;color:var(--muted)}
+.empty h2{color:var(--text);margin-bottom:8px}
+
+/* set dialog */
+dialog{border:0;border-radius:24px;padding:0;width:min(560px,94vw);max-height:90vh;background:var(--white);color:var(--text);box-shadow:0 30px 80px rgba(20,10,46,.5);overflow:hidden}
+dialog::backdrop{background:rgba(20,10,46,.65)}
+dialog .cover{border-radius:0;aspect-ratio:16/6}
+dialog .cover .big{font-size:4rem}
+.body{padding:22px 24px 24px;overflow:auto;max-height:calc(90vh - 150px)}
+.body h2{font-size:1.8rem}
+.qs{padding-left:1.3rem;margin:14px 0;display:grid;gap:6px;color:var(--muted)}
+.acts{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}
+.btn{border:0;border-radius:var(--radius-btn);padding:13px 22px;font:800 1.05rem var(--display);cursor:pointer;text-decoration:none;display:inline-flex;transition:transform .15s var(--spring),box-shadow .15s}
+.btn.main{background:var(--violet);color:#fff;box-shadow:0 5px 0 var(--violet-edge)}
+.btn.alt{background:var(--white);color:var(--text);border:2px solid var(--white-edge);box-shadow:0 4px 0 var(--white-edge)}
+.btn:hover{transform:translateY(-2px)}.btn:active{transform:translateY(3px);box-shadow:none}
+
+@media (max-width:820px){
+  body{grid-template-columns:1fr;padding-bottom:72px}
+  aside{position:fixed;inset:auto 0 0 0;top:auto;height:auto;flex-direction:row;padding:8px;z-index:20;gap:6px;justify-content:space-around}
+  aside .logo,aside .create,.side-foot{display:none}
+  nav{width:100%}nav ul{grid-auto-flow:column;grid-auto-columns:1fr}
+  nav button,nav a.nl{flex-direction:column;gap:2px;padding:6px 4px;font-size:.78rem;text-align:center;justify-content:center}
+  nav button:hover,nav a.nl:hover{transform:none}
+  .mtop{display:flex!important}
+}
+.mtop{display:none;align-items:center;justify-content:space-between;margin-bottom:18px}
+.mtop .logo{color:var(--text);font-size:1.4rem;padding:0}
+.mtop .create{padding:9px 16px;font-size:1rem;box-shadow:0 4px 0 var(--lime-edge)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body class="popbg">
+
+<aside>
+  <a class="logo" href="index.html" aria-label="BrainBlitz home">
+    <svg viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="10" fill="#7C3AED"/><path d="M19 5 9 19h7l-2 10 11-15h-7z" fill="#A3E635"/></svg>BrainBlitz
+  </a>
+  <a class="create glowbtn" href="create.html"><span aria-hidden="true">✏️</span> Create</a>
+  <nav aria-label="Main">
+    <ul>
+      <li><button type="button" data-view="discover" aria-current="page"><span class="ico" aria-hidden="true">🧭</span>Discover</button></li>
+      <li><button type="button" data-view="mine"><span class="ico" aria-hidden="true">📚</span>My Sets</button></li>
+      <li><button type="button" data-view="games" id="gamesNav" hidden><span class="ico" aria-hidden="true">📊</span>My Games</button></li>
+      <li><button type="button" data-view="favs"><span class="ico" aria-hidden="true">⭐</span>Favorites</button></li>
+      <li><a class="nl" href="shop.html" id="shopNav" hidden><span class="ico" aria-hidden="true">🛍️</span>Shop</a></li>
+      <li><a class="nl" href="index.html#join"><span class="ico" aria-hidden="true">🎮</span>Play</a></li>
+    </ul>
+  </nav>
+  <div class="side-foot"><div class="me" id="me" hidden><span id="meFace" aria-hidden="true"></span><b id="meName"></b><span class="coinpill" title="Your coins">🪙 <b id="meCoins">0</b></span></div><a class="theme" id="loginLink" href="login.html" style="text-align:center;text-decoration:none">Log in to save</a><button class="theme" id="logout" type="button" hidden>Log out</button><button class="theme" type="button" id="theme" aria-pressed="false">🌙 Dark mode</button></div>
+</aside>
+
+<main data-fx-float data-tint="discover">
+  <div class="mtop"><a class="logo" href="index.html">BrainBlitz</a><a class="create" href="create.html">✏️ Create</a></div>
+  <div class="top">
+    <div><h1 id="title">Discover</h1><p class="sub" id="sub">Pick a ready-made quiz and host it in one click.</p></div>
+  </div>
+  <form class="search" role="search" id="searchForm">
+    <label class="sr" for="q">Search quizzes or teachers</label>
+    <input id="q" type="search" placeholder="Search quizzes or teachers…" autocomplete="off">
+    <button type="submit" aria-label="Search">🔍</button>
+  </form>
+  <div class="chips" id="cats" role="group" aria-label="Category"></div>
+  <ul class="grid" id="grid" aria-live="polite"></ul>
+  <div id="gamesList" hidden></div>
+  <div class="empty" id="empty" hidden><h2>Nothing here yet</h2><p id="emptyMsg"></p></div>
+</main>
+
+<dialog id="dlg" aria-labelledby="dTitle">
+  <div class="cover" id="dCover"><span class="big" id="dEmoji" aria-hidden="true"></span></div>
+  <div class="body">
+    <h2 id="dTitle"></h2>
+    <p class="meta" id="dMeta"></p>
+    <ol class="qs" id="dQs"></ol>
+    <div class="acts">
+      <button class="btn main" type="button" id="dHost">Open &amp; host</button>
+      <button class="btn alt" type="button" id="dClose">Close</button>
+    </div>
+  </div>
+</dialog>
+
+<script src="pack-mascots.js"></script><script src="skins.js"></script>
+<script src="config.js"></script><script src="account.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const LIB = 'brainblitz-quizzes', OPEN = 'brainblitz-open', FAV = 'brainblitz-favs';
+const store = {get(k, d){ try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
+               set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }};
+
+// [question, seconds, answers, index of the correct one]. No answers = True/False (0 = True).
+const SETS = [
+  {id:'space', title:'Space Explorers', emoji:'🚀', cat:'Science', a:'#7C3AED', b:'#2563EB', deco:['⭐','🪐'], qs:[
+    ['Which planet is known as the Red Planet?',10,['Venus','Mars','Saturn','Mercury'],1],
+    ['The Sun is a star.',5,null,0],
+    ['Which is the largest planet in our solar system?',10,['Earth','Neptune','Jupiter','Saturn'],2],
+    ['Sound can travel through the empty vacuum of space.',10,null,1],
+    ['Who was the first person to walk on the Moon?',20,['Neil Armstrong','Buzz Aldrin','Yuri Gagarin','Michael Collins'],0],
+    ['A day on Venus is longer than its year.',20,null,0],
+    ['About how long does sunlight take to reach Earth?',20,['8 seconds','8 hours','8 days','8 minutes'],3]]},
+  {id:'animals', title:'Wild Animal Kingdom', emoji:'🦁', cat:'Nature', a:'#F97316', b:'#FACC15', deco:['🌿','🐾'], qs:[
+    ['Which animal is the tallest in the world?',10,['Elephant','Giraffe','Ostrich','Horse'],1],
+    ['A group of lions is called a pride.',10,null,0],
+    ['Which is the largest animal on Earth?',10,['Blue whale','African elephant','Great white shark','Giraffe'],0],
+    ['Bats are blind.',10,null,1],
+    ['How many hearts does an octopus have?',20,['1','2','3','8'],2]]},
+  {id:'capitals', title:'World Capitals', emoji:'🌍', cat:'Geography', a:'#0D9488', b:'#2563EB', deco:['✈️','📍'], qs:[
+    ['What is the capital of France?',10,['Lyon','Marseille','Paris','Nice'],2],
+    ['What is the capital of Japan?',10,['Kyoto','Tokyo','Osaka','Seoul'],1],
+    ['Sydney is the capital of Australia.',10,null,1],
+    ['What is the capital of Brazil?',20,['Rio de Janeiro','São Paulo','Brasília','Salvador'],2],
+    ['What is the capital of Canada?',20,['Toronto','Vancouver','Montreal','Ottawa'],3]]},
+  {id:'math', title:'Math Warm-ups', emoji:'🧮', cat:'Math', a:'#DB2777', b:'#7C3AED', deco:['✖️','➗'], qs:[
+    ['What is 7 × 8?',10,['54','56','64','48'],1],
+    ['What is 15 + 27?',10,['41','43','42','52'],2],
+    ['Zero is an even number.',10,null,0],
+    ['What is 144 ÷ 12?',20,['11','12','14','13'],1],
+    ['What is 25% of 80?',20,['15','25','20','40'],2]]},
+  {id:'food', title:'Food Around the World', emoji:'🍕', cat:'Culture', a:'#DC2626', b:'#F97316', deco:['🍣','🌮'], qs:[
+    ['Sushi comes from which country?',10,['China','Japan','Thailand','Korea'],1],
+    ['Which country is famous for inventing pizza?',10,['Spain','Greece','Italy','France'],2],
+    ['Guacamole is mainly made from avocados.',10,null,0],
+    ['Which spice is the most expensive by weight?',20,['Saffron','Pepper','Cinnamon','Vanilla'],0],
+    ['Tacos are traditionally from which country?',10,['Peru','Mexico','Cuba','Spain'],1]]},
+  {id:'science', title:'Science Lab', emoji:'🧪', cat:'Science', a:'#15803D', b:'#A3E635', deco:['⚗️','🔬'], qs:[
+    ['What gas do plants take in from the air?',10,['Oxygen','Nitrogen','Carbon dioxide','Helium'],2],
+    ['Water boils at 100°C at sea level.',10,null,0],
+    ['What is the chemical symbol for gold?',20,['Go','Gd','Au','Ag'],2],
+    ['Which part of the cell contains the DNA?',20,['Nucleus','Membrane','Wall','Vacuole'],0],
+    ['Lightning is hotter than the surface of the Sun.',20,null,0]]},
+  {id:'sports', title:'Sports Mania', emoji:'⚽', cat:'Sports', a:'#2563EB', b:'#0D9488', deco:['🏆','🏀'], qs:[
+    ['How many players are on a soccer team on the field?',10,['9','10','11','12'],2],
+    ['In which sport do you score a "slam dunk"?',10,['Tennis','Basketball','Golf','Baseball'],1],
+    ['The Olympic Games take place every four years.',10,null,0],
+    ['How many rings are on the Olympic flag?',20,['4','5','6','7'],1],
+    ['Which country hosted the 2016 Summer Olympics?',20,['China','UK','Brazil','Greece'],2]]},
+  {id:'inventions', title:'Famous Inventions', emoji:'💡', cat:'History', a:'#FACC15', b:'#F97316', deco:['⚙️','🔧'], qs:[
+    ['Who is credited with inventing the telephone?',20,['Thomas Edison','Alexander Graham Bell','Nikola Tesla','Marconi'],1],
+    ['The World Wide Web was invented before the year 2000.',10,null,0],
+    ['Which invention is Johannes Gutenberg known for?',20,['Printing press','Steam engine','Compass','Telescope'],0],
+    ['Who built the first successful airplane in 1903?',20,['The Wright brothers','Amelia Earhart','The Montgolfiers','Leonardo da Vinci'],0],
+    ['Penicillin was discovered by Alexander Fleming.',10,null,0]]},
+  {id:'winter', title:'Winter Holiday Trivia', emoji:'⛄', cat:'Culture', a:'#38BDF8', b:'#7C3AED', deco:['❄️','🎁'], qs:[
+    ['Which animals pull Santa\'s sleigh?',10,['Horses','Reindeer','Dogs','Polar bears'],1],
+    ['Snowflakes always have six sides.',10,null,0],
+    ['In which month is the winter solstice in the Northern Hemisphere?',20,['November','December','January','February'],1],
+    ['Which festival is known as the Festival of Lights in winter?',20,['Hanukkah','Easter','Holi','Halloween'],0]]},
+  {id:'brain', title:'Brain Teasers', emoji:'🧩', cat:'Fun', a:'#7C3AED', b:'#DB2777', deco:['❓','✨'], qs:[
+    ['How many months have 28 days?',20,['1','2','6','12'],3],
+    ['A kilogram of feathers weighs the same as a kilogram of steel.',10,null,0],
+    ['What comes next: 2, 4, 8, 16, …?',20,['24','30','32','36'],2],
+    ['What has keys but can\'t open locks?',20,['A map','A piano','A door','A clock'],1],
+    ['Which is heavier: a pound of gold or a pound of feathers?',20,['Gold','Feathers','Same','Depends'],2]]}
+];
+const mins = s => Math.max(1, Math.round(s.qs.reduce((t, q) => t + q[1] + 6, 0) / 60));
+
+let greeting = '', view = 'discover', cat = 'All', term = '';
+let community = [], loadingCommunity = false, communitySeq = 0, communityTimer = null;
+
+/* ---- Public quizzes from teachers, most popular first (the server does the ranking and the search) ---- */
+async function loadCommunity(){
+  if (!BB.online){ community = []; return render(); }
+  const mine = ++communitySeq;
+  loadingCommunity = true;
+  try {
+    const list = await BB.api('/discover?q=' + encodeURIComponent(term.trim()));
+    if (mine !== communitySeq) return;        // a newer search is already on its way
+    community = list;
+  } catch (e) { if (mine === communitySeq) community = []; }
+  loadingCommunity = false;
+  if (mine === communitySeq) render();
+}
+const mascotFor = id => { const all = Skin.all(); return all.length ? all[(id * 37) % all.length].id : ''; };
+function communityCard(item, rank){
+  const li = document.createElement('li'), btn = document.createElement('button');
+  btn.type = 'button'; btn.className = 'set';
+  const cover = document.createElement('span'); cover.className = 'cover';
+  cover.style.cssText = `--a:${item.cover_color};--b:#140A2E`;
+  const tag = document.createElement('span'); tag.className = 'tag';
+  tag.textContent = item.plays > 0 && rank < 3 ? `🔥 #${rank + 1} popular` : '🌍 Community';
+  const big = document.createElement('span'); big.className = 'big'; big.setAttribute('aria-hidden', 'true'); Skin.fill(big, mascotFor(item.id));
+  const count = document.createElement('span'); count.className = 'count'; count.textContent = `${item.question_count} Questions`;
+  cover.append(tag, big, count);
+  const h = document.createElement('h3'); h.textContent = item.title;
+  const meta = document.createElement('span'); meta.className = 'meta';
+  meta.textContent = `by ${item.teacher} · ▶ ${item.plays} ${item.plays === 1 ? 'play' : 'plays'}`;
+  btn.append(cover, h, meta);
+  btn.setAttribute('aria-label', `${item.title} by ${item.teacher}, ${item.question_count} questions, played ${item.plays} times`);
+  btn.addEventListener('click', () => openCommunity(item));
+  li.append(btn);
+  return li;
+}
+function head(text){ const li = document.createElement('li'); li.className = 'sechead'; li.textContent = text; return li; }
+const favs = new Set(store.get(FAV, []));
+
+function toQuiz(set){
+  const blank = () => ({id: Date.now() + Math.random(), text:'', image:'', type:'quiz', time:20, points:1, answers:['','','',''], correct:[false,false,false,false], tf:null});
+  return {id:'quiz-' + Date.now() + Math.random().toString(36).slice(2, 7), title:set.title, colour:set.a, visibility:'private', from:set.id,
+    questions:set.qs.map(([text, time, answers, right]) => {
+      const item = {...blank(), text, time};
+      return answers ? {...item, answers:[...answers], correct:answers.map((_, i) => i === right)} : {...item, type:'tf', tf:right};
+    })};
+}
+function card(item, {mine} = {}){
+  const li = document.createElement('li');
+  const btn = document.createElement('button');
+  btn.type = 'button'; btn.className = 'set';
+  const n = item.qs ? item.qs.length : item.questions.length;
+  const [a, b, emoji] = item.qs ? [item.a, item.b, item.emoji] : [item.colour, '#140A2E', '📝'];
+  const title = (item.title || '').trim() || 'Untitled quiz';
+  btn.setAttribute('aria-label', `${title}, ${n} questions`);
+  btn.innerHTML = `<span class="cover" style="--a:${a};--b:${b}">${item.qs ? `<span class="tag">✓ BrainBlitz pick</span><span class="deco d1" aria-hidden="true">${item.deco[0]}</span><span class="deco d2" aria-hidden="true">${item.deco[1]}</span>` : ''}<span class="big" aria-hidden="true">${emoji}</span><span class="count">${n} Questions</span></span><h3></h3><span class="meta"></span>`;
+  btn.querySelector('h3').textContent = title;
+  btn.querySelector('.meta').textContent = item.qs ? `⏱ ${mins(item)} min · ${item.cat}` : 'Saved in this browser';
+  btn.addEventListener('click', () => openSet(item));
+  li.append(btn);
+  if (item.qs){
+    const f = document.createElement('button');
+    f.type = 'button'; f.className = 'fav';
+    const paint = () => { f.textContent = favs.has(item.id) ? '⭐' : '☆'; f.setAttribute('aria-pressed', favs.has(item.id)); f.setAttribute('aria-label', `Favorite ${item.title}`); };
+    paint();
+    f.addEventListener('click', e => { e.stopPropagation(); favs.has(item.id) ? favs.delete(item.id) : favs.add(item.id); store.set(FAV, [...favs]); if (view === 'favs') render(); else paint(); });
+    li.append(f);
+  }
+  return li;
+}
+function render(){
+  $('gamesList').hidden = view !== 'games'; $('grid').hidden = view === 'games'; $('searchForm').hidden = view === 'games';
+  if (view === 'games'){ $('cats').hidden = true; $('empty').hidden = true; $('title').textContent = 'My Games'; $('sub').textContent = 'Every game you have hosted, with class results.'; return loadGames(); }
+  const mine = store.get(LIB, []);
+  let list;
+  if (view === 'mine') list = mine;
+  else {
+    list = SETS.filter(s => view !== 'favs' || favs.has(s.id)).filter(s => cat === 'All' || s.cat === cat);
+  }
+  const t = term.trim().toLowerCase();
+  if (t) list = list.filter(s => (s.title || '').toLowerCase().includes(t) || (s.cat || '').toLowerCase().includes(t));
+  let cards = list.map(s => card(s));
+  let shownCount = list.length;
+  if (view === 'discover'){
+    const showCommunity = cat === 'All' || cat === 'Community', showSets = cat !== 'Community';
+    const parts = [];
+    if (showCommunity && community.length){ parts.push(head('🔥 Trending from teachers'), ...community.map((c, i) => communityCard(c, i))); }
+    if (showSets && list.length){ parts.push(...(parts.length ? [head('⭐ BrainBlitz picks')] : []), ...cards); }
+    cards = parts;
+    shownCount = (showCommunity ? community.length : 0) + (showSets ? list.length : 0);
+    if (cat === 'Community') list = [];
+  }
+  $('grid').replaceChildren(...cards);
+  $('empty').hidden = shownCount > 0;
+  $('emptyMsg').textContent = t ? 'No quizzes or teachers match that search. Try another word.' :
+    view === 'discover' && cat === 'Community' ? (BB.online ? 'No public quizzes yet. Hosting a quiz with Public switched on puts it here.' : 'Community quizzes need the online game. Start it with “Start BrainBlitz”.') :
+    view === 'mine' ? 'Quizzes you create are saved here. Hit Create to make your first.' :
+    view === 'favs' ? 'Tap the ☆ on any set to keep it here.' : 'No sets in this category yet.';
+  $('cats').hidden = view === 'mine';
+  $('title').textContent = {discover:'Discover', mine:'My Sets', favs:'Favorites'}[view];
+  $('sub').textContent = {discover:greeting + 'Pick a ready-made quiz and host it in one click.', mine:'Quizzes you made, saved in this browser.', favs:'Your starred sets.'}[view];
+  document.title = `${$('title').textContent} | BrainBlitz`;
+}
+const cats = ['All', 'Community', ...new Set(SETS.map(s => s.cat))];
+$('cats').replaceChildren(...cats.map(c => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'chip'; b.textContent = c; b.setAttribute('aria-pressed', c === cat);
+  b.addEventListener('click', () => { cat = c; [...$('cats').children].forEach(x => x.setAttribute('aria-pressed', x === b)); render(); });
+  return b;
+}));
+document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => {
+  view = b.dataset.view; document.querySelector("main").dataset.tint = view;
+  document.querySelectorAll('[data-view]').forEach(x => x.toggleAttribute('aria-current', x === b));
+  document.querySelectorAll('[data-view]').forEach(x => x === b ? x.setAttribute('aria-current', 'page') : x.removeAttribute('aria-current'));
+  render();
+}));
+$('q').addEventListener('input', e => {
+  term = e.target.value; render();                       // starter sets filter instantly
+  clearTimeout(communityTimer); communityTimer = setTimeout(loadCommunity, 250);   // teachers' quizzes come from the server
+});
+$('searchForm').addEventListener('submit', e => { e.preventDefault(); clearTimeout(communityTimer); loadCommunity(); });
+
+let shown = null;
+function openSet(item){
+  shown = item; sharedQuiz = null;
+  const isSet = !!item.qs, qs = isSet ? item.qs.map(x => x[0]) : item.questions.map(x => x.text || '(empty question)');
+  $('dCover').style.cssText = `--a:${isSet ? item.a : item.colour};--b:${isSet ? item.b : '#140A2E'}`;
+  $('dEmoji').textContent = isSet ? item.emoji : '📝';
+  $('dTitle').textContent = (item.title || '').trim() || 'Untitled quiz';
+  $('dMeta').textContent = `${qs.length} questions${isSet ? ' · ⏱ ' + mins(item) + ' min · ' + item.cat : ''}`;
+  $('dQs').replaceChildren(...qs.map(t => Object.assign(document.createElement('li'), {textContent:t})));
+  $('dHost').textContent = isSet ? 'Open & host' : 'Open in editor';
+  $('dlg').showModal();
+}
+let sharedQuiz = null;
+async function openCommunity(item){
+  shown = null; sharedQuiz = item;
+  const user = BB.user();
+  $('dCover').style.cssText = `--a:${item.cover_color};--b:#140A2E`;
+  Skin.fill($('dEmoji'), mascotFor(item.id));
+  $('dTitle').textContent = item.title;
+  $('dMeta').textContent = `by ${item.teacher} · ${item.question_count} questions · ▶ ${item.plays} ${item.plays === 1 ? 'play' : 'plays'} · ${item.players} players so far`;
+  const isTeacher = BB.online && user && user.role === 'teacher';
+  $('dQs').replaceChildren(Object.assign(document.createElement('li'), {textContent: isTeacher ? 'Loading questions…' : 'Log in as a teacher to see the questions and host this quiz.', style: 'list-style:none;margin-left:-1.3rem'}));
+  $('dHost').textContent = isTeacher ? 'Make my copy & host' : 'Log in to host';
+  $('dlg').showModal();
+  if (!isTeacher) return;
+  try {
+    const full = await BB.api(`/discover/${item.id}`);
+    if (sharedQuiz !== item) return;
+    $('dQs').replaceChildren(...full.questions.map(q => Object.assign(document.createElement('li'), {textContent: q.text})));
+  } catch (e) { $('dQs').replaceChildren(Object.assign(document.createElement('li'), {textContent: e.message, style: 'list-style:none;margin-left:-1.3rem'})); }
+}
+// A server quiz in the shape the editor keeps in this browser
+function fromServer(full){
+  return {id: 'quiz-' + Date.now() + Math.random().toString(36).slice(2, 7), title: full.title, colour: full.cover_color, visibility: 'private', from: 'c' + full.id,
+    questions: full.questions.map(q => {
+      const tf = q.type === 'true_false', answers = [...q.answers, '', '', '', ''].slice(0, 4);
+      return {id: Date.now() + Math.random(), text: q.text, image: '', type: tf ? 'tf' : q.type, time: q.time_limit_seconds, points: q.points_mode === 'double' ? 2 : 1,
+              answers: tf ? ['', '', '', ''] : answers, correct: answers.map((_, i) => !tf && q.type !== 'poll' && i === q.correct_index), tf: tf ? q.correct_index : null};
+    })};
+}
+$('dClose').addEventListener('click', () => $('dlg').close());
+$('dlg').addEventListener('click', e => { if (e.target === $('dlg')) $('dlg').close(); });
+$('dHost').addEventListener('click', async () => {
+  if (sharedQuiz && !shown){
+    const user = BB.user();
+    if (!(BB.online && user && user.role === 'teacher')) return location.href = 'login.html?next=discover.html';
+    try {
+      const lib = store.get(LIB, []);
+      let copy = lib.find(z => z.from === 'c' + sharedQuiz.id);
+      if (!copy){ copy = fromServer(await BB.api(`/discover/${sharedQuiz.id}`)); lib.unshift(copy); store.set(LIB, lib); }
+      try { localStorage.setItem(OPEN, copy.id); } catch {}
+      location.href = 'create.html';
+    } catch (e) { $('dQs').replaceChildren(Object.assign(document.createElement('li'), {textContent: e.message})); }
+    return;
+  }
+  const lib = store.get(LIB, []);
+  let target = shown;
+  if (shown.qs){
+    // reuse the copy made earlier so repeat visits don't pile up duplicates
+    target = lib.find(z => z.from === shown.id);
+    if (!target){ target = toQuiz(shown); lib.unshift(target); store.set(LIB, lib); }
+  }
+  try { localStorage.setItem(OPEN, target.id); } catch {}
+  location.href = 'create.html';
+});
+
+$('theme').addEventListener('click', () => {
+  const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = next;
+  try { localStorage.setItem('brainblitz-theme', next); } catch {}
+  syncTheme();
+});
+function syncTheme(){ const d = document.documentElement.dataset.theme === 'dark'; $('theme').setAttribute('aria-pressed', d); $('theme').textContent = d ? '☀️ Light mode' : '🌙 Dark mode'; }
+syncTheme();
+render();
+loadCommunity();
+</script>
+<script>
+/* ---- accounts: this is the teacher home ---- */
+async function loadGames(){
+  const box = $('gamesList');
+  box.textContent = 'Loading…';
+  try {
+    const data = await BB.api('/me/games');
+    box.replaceChildren(...(data.games.length ? data.games.map(g => {
+      const d = document.createElement('div'); d.className = 'rowg';
+      const t = document.createElement('div'), b = document.createElement('b'), sm = document.createElement('small');
+      b.textContent = g.title;
+      sm.textContent = `${g.mode === 'blitz_racer' ? '🏎️ Blitz Racer' : '❓ Classic'} · ${g.players} players · avg score ${g.avg_score ?? '–'} · accuracy ${g.avg_accuracy ?? '–'}% · ${new Date(g.when + 'Z').toLocaleDateString()}${g.coins ? ` · +${g.coins} 🪙` : ''}`;
+      t.append(b, sm);
+      const a = document.createElement('button'); a.className = 'btn alt'; a.type = 'button'; a.textContent = '⬇ Report (CSV)';
+      a.onclick = async () => {
+        try {
+          const res = await BB.api(`/results/${g.game_result_id}/report.csv`, {raw: true});
+          const url = URL.createObjectURL(await res.blob());
+          Object.assign(document.createElement('a'), {href: url, download: `${g.title}-report.csv`}).click();
+          setTimeout(() => URL.revokeObjectURL(url), 2000);
+        } catch (e) { a.textContent = e.message; }
+      };
+      d.append(t, a); return d;
+    }) : [Object.assign(document.createElement('p'), {className: 'empty', textContent: 'No finished games yet. Host one and it shows up here.'})]));
+  } catch (e) { box.textContent = e.message; }
+}
+(async () => {
+  if (!BB.online) return;
+  const user = await BB.check();
+  if (user && user.role === 'student') return location.replace('student.html');
+  if (user){
+    greeting = `Welcome back, ${user.name}. `;
+    $('me').hidden = false; $('meName').textContent = user.name; Skin.fill($('meFace'), Skin.mine(user.name)); $('meCoins').textContent = (user.coins || 0).toLocaleString('en'); $('loginLink').hidden = true; $('logout').hidden = false; $('gamesNav').hidden = false; $('shopNav').hidden = false;
+    render();
+  }
+  $('logout').onclick = () => { BB.logout(); location.href = 'index.html'; };
+})();
+</script>
+<link rel="stylesheet" href="fun.css">
+<script src="fun.js" defer></script>
+</body>
+</html>

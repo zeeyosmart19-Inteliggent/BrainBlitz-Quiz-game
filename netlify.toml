@@ -1,0 +1,4 @@
+# Frontend. Set API_URL (the backend's https address) in Netlify's environment variables.
+[build]
+  command = '''test -n "$API_URL" && mkdir -p dist && cp qr.js modes-ui.js index.html create.html discover.html login.html student.html shop.html account.js skins.js pack-mascots.js fun.css fun.js online-host.js online-player.js dist/ && printf "window.BRAINBLITZ_API = '%s';\n" "$API_URL" > dist/config.js'''
+  publish = "dist"

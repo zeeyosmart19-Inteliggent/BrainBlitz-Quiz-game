@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skin Shop | BrainBlitz</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script>
+(() => { let s = null; try { s = localStorage.getItem('brainblitz-theme'); } catch (e) {}
+  document.documentElement.dataset.theme = s || 'light'; })();
+</script>
+<style>
+:root{--violet:#7C3AED;--violet-edge:#5B21B6;--violet-soft:#F1EBFE;--lime:#A3E635;--lime-edge:#65A30D;--night:#140A2E;--ink:#1B1033;--muted:#5D5675;
+  --paper:#FAF8FF;--white:#fff;--white-edge:#CFC3EE;--line:#E6DFF7;--text:#1B1033;--ring:#6D28D9;--radius:16px;--radius-btn:12px;
+  --spring:cubic-bezier(.34,1.56,.64,1);--display:"Bricolage Grotesque",system-ui,sans-serif;--body:"Plus Jakarta Sans",system-ui,sans-serif;color-scheme:light}
+:root[data-theme="dark"]{--paper:#110A24;--white:#1D1340;--white-edge:#4E3D88;--line:#3D2E6C;--text:#F3F0FF;--muted:#BDB4DA;--violet-soft:#2B1C56;--ring:#A3E635;color-scheme:dark}
+*{box-sizing:border-box;margin:0}
+body{font:500 1rem/1.5 var(--body);background:var(--paper);color:var(--text);min-height:100vh}
+:focus-visible{outline:3px solid var(--ring);outline-offset:3px}
+h1,h2,h3{font-family:var(--display);font-weight:800;line-height:1.05;letter-spacing:-.01em}
+.wrap{width:min(1180px,100% - 32px);margin:0 auto}
+header{display:flex;align-items:center;gap:12px;padding:14px 0;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;color:var(--text);text-decoration:none;font:800 1.4rem var(--display);margin-right:auto}
+.logo svg{width:34px;height:34px}
+.pill{display:flex;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;background:var(--violet-soft);font-weight:800;white-space:nowrap}
+.pill.coin{background:#FEF3C7;color:#78350F;font-family:var(--display);font-size:1.15rem}
+.pill.coin.pop{animation:pop .6s var(--spring)}
+@keyframes pop{40%{transform:scale(1.3) rotate(-6deg)}}
+.pill .skin{height:2rem}
+.sm{border:2px solid var(--white-edge);background:var(--white);color:var(--text);border-radius:var(--radius-btn);padding:8px 14px;font:700 .9rem var(--body);cursor:pointer;text-decoration:none;white-space:nowrap}
+.hero{position:relative;overflow:hidden;border-radius:28px;padding:clamp(22px,4vw,40px);background:linear-gradient(130deg,#F59E0B,#EC4899 55%,#7C3AED);color:#fff;box-shadow:0 10px 0 rgba(91,33,182,.35);display:flex;gap:20px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.hero::before{content:"";position:absolute;inset:0;background:radial-gradient(circle,rgba(255,255,255,.2) 2px,transparent 2.5px) 0 0/24px 24px}
+.hero>*{position:relative}
+.hero h1{font-size:clamp(2.2rem,5vw,3.6rem)}
+.hero p{margin-top:8px;max-width:46ch;color:#FFF7E6;font-size:1.05rem}
+.me{display:flex;align-items:center;gap:14px;background:rgba(20,10,46,.35);border-radius:20px;padding:12px 18px}
+.me .skin{height:4.4rem;filter:drop-shadow(0 6px 0 rgba(0,0,0,.25))}
+.me small{display:block;color:#FDE68A;font-weight:700}
+.me b{font:800 1.25rem var(--display)}
+.tabs{display:flex;gap:10px;overflow-x:auto;padding:22px 2px 8px;scrollbar-width:thin}
+.tab{flex:none;display:flex;align-items:center;gap:8px;border:2px solid var(--line);background:var(--white);color:var(--text);border-radius:999px;padding:6px 16px 6px 8px;font:800 .95rem var(--body);cursor:pointer;transition:transform .2s var(--spring)}
+.tab:hover{transform:translateY(-3px)}
+.tab .skin{height:2.2rem}
+.tab small{font-weight:700;color:var(--muted)}
+.tab[aria-pressed="true"]{background:var(--c,var(--violet));border-color:var(--c,var(--violet));color:#fff}
+.tab[aria-pressed="true"] small{color:rgba(255,255,255,.85)}
+.banner{margin-top:18px;border-radius:var(--radius);padding:18px 22px;color:#fff;background:linear-gradient(120deg,var(--c,#7C3AED),var(--c2,#DB2777));display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.banner h2{font-size:1.8rem}
+.banner p{opacity:.92}
+.prog{margin-left:auto;min-width:200px}
+.bar{height:14px;border-radius:99px;background:rgba(0,0,0,.3);overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--lime);border-radius:99px;transition:width .6s var(--spring)}
+.grid{list-style:none;padding:0;margin:20px 0 80px;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px}
+.card{background:var(--white);border:3px solid var(--rc,var(--line));border-radius:var(--radius);overflow:hidden;display:flex;flex-direction:column;transition:transform .25s var(--spring),box-shadow .25s}
+.card:hover{transform:translateY(-6px) rotate(-.5deg);box-shadow:0 14px 0 -4px color-mix(in srgb,var(--rc,#7C3AED) 35%,transparent)}
+.card.equipped{box-shadow:0 0 0 4px var(--lime)}
+.art{aspect-ratio:140/154;background:var(--violet-soft);display:grid;place-items:center}
+.art img{width:100%;height:100%;object-fit:cover;display:block}
+.info{padding:12px 14px 14px;display:grid;gap:8px}
+.info h3{font-size:1.1rem}
+.rar{justify-self:start;border-radius:999px;padding:2px 10px;font:800 .72rem var(--body);color:#fff;background:var(--rc)}
+.buy{width:100%;border:0;border-radius:var(--radius-btn);padding:11px;font:800 1rem var(--display);cursor:pointer;background:var(--violet);color:#fff;box-shadow:0 4px 0 var(--violet-edge);transition:transform .15s var(--spring),box-shadow .15s}
+.buy:hover:not(:disabled){transform:translateY(-2px)}.buy:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 var(--violet-edge)}
+.buy.confirm{background:#F59E0B;color:var(--ink);box-shadow:0 4px 0 #B45309}
+.buy.own{background:var(--lime);color:var(--ink);box-shadow:0 4px 0 var(--lime-edge)}
+.buy:disabled{background:var(--line);color:var(--muted);box-shadow:none;cursor:default}
+.empty{text-align:center;color:var(--muted);padding:50px 10px;grid-column:1/-1}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,40px);opacity:0;background:var(--night);color:#fff;padding:12px 22px;border-radius:14px;font-weight:700;z-index:50;transition:all .35s var(--spring);pointer-events:none;max-width:calc(100% - 32px)}
+.toast.show{transform:translate(-50%,0);opacity:1}
+.toast.bad{background:#B91C1C}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+<link rel="stylesheet" href="fun.css">
+</head>
+<body class="popbg">
+<div class="wrap">
+  <header>
+    <a class="logo" id="logo" href="index.html"><svg viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="10" fill="#7C3AED"/><path d="M19 5 9 19h7l-2 10 11-15h-7z" fill="#A3E635"/></svg>BrainBlitz</a>
+    <a class="sm" id="back" href="index.html">← My home</a>
+    <span class="pill coin" id="coinPill" title="Your coins"><span aria-hidden="true">🪙</span><b id="coins">0</b></span>
+  </header>
+  <section class="hero">
+    <div>
+      <h1>Skin Shop</h1>
+      <p>Spend the coins you earn from finishing games. Pick a pack, unlock a mascot, then wear it as your profile picture in every game.</p>
+    </div>
+    <div class="me"><span id="meFace" aria-hidden="true"></span><div><small>You’re wearing</small><b id="meName">…</b></div></div>
+  </section>
+  <div class="tabs" id="tabs" role="group" aria-label="Packs"></div>
+  <div class="banner" id="banner" hidden></div>
+  <ul class="grid" id="grid" aria-live="polite"></ul>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="pack-mascots.js"></script><script src="skins.js"></script>
+<script src="config.js"></script><script src="account.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+// The pack's own names, shown as friendly "… pack" categories
+const PACKS = {
+  'Frostbite Peaks': ['Snow pack', 'snowman', '#38BDF8', '#2563EB'],
+  'Sunny Farm': ['Farm pack', 'cow', '#F59E0B', '#15803D'],
+  'Whispering Woods': ['Forest pack', 'fox', '#16A34A', '#065F46'],
+  'Coral Reef': ['Ocean pack', 'octopus', '#06B6D4', '#1D4ED8'],
+  'Wild Savanna': ['Safari pack', 'lion', '#F97316', '#B45309'],
+  'Snack Shack': ['Snack pack', 'donut', '#F472B6', '#DC2626'],
+  'Spooky Hollow': ['Spooky pack', 'ghost', '#9333EA', '#1E1B4B'],
+  'Dino Dig': ['Dino pack', 't-rex', '#65A30D', '#166534'],
+  'Robo Lab': ['Bot pack', 'botty', '#64748B', '#2563EB'],
+  'Cosmic Crew': ['Space pack', 'astronaut', '#6D28D9', '#1E1B4B'],
+  'Mythic Realm': ['Magic pack', 'dragon', '#C026D3', '#7C3AED'],
+  'Arena Squad': ['Hero pack', 'champion', '#EAB308', '#DC2626'],
+  'Ultra Vault': ['Ultra pack', 'prism-dragon', '#EC4899', '#4F46E5']
+};
+const ORDER = ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary', 'Mythic', 'Ultra'];
+const STARTER = new Set();
+let owned = new Set(), equipped = null, coins = 0, tab = 'all', armed = null, armTimer = null, user = null;
+
+const byPack = pack => Skin.all().filter(c => c.pack === pack);
+const toast = (text, bad) => { const t = $('toast'); t.textContent = text; t.className = 'toast show' + (bad ? ' bad' : ''); clearTimeout(t.timer); t.timer = setTimeout(() => t.className = 'toast', 2600); };
+function setCoins(n, pop){ coins = n; $('coins').textContent = n.toLocaleString('en'); if (pop){ $('coinPill').classList.remove('pop'); void $('coinPill').offsetWidth; $('coinPill').classList.add('pop'); } if (user) BB.save({access_token: BB.token(), ...user, coins: n, skin: equipped}); }
+function paintMe(){
+  const id = equipped || Skin.mine(user.name);
+  Skin.fill($('meFace'), id);
+  $('meName').textContent = Skin.info(id)?.name || 'Starter';
+}
+function buildTabs(){
+  const all = [['all', 'All skins', 'prism-dragon', null], ['mine', 'My collection', 'champion', null],
+    ...Object.entries(PACKS).map(([pack, [name, icon, c]]) => [pack, name, icon, c])];
+  $('tabs').replaceChildren(...all.map(([key, name, icon, c]) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'tab'; b.dataset.key = key; b.setAttribute('aria-pressed', key === tab);
+    if (c) b.style.setProperty('--c', c);
+    const small = document.createElement('small');
+    small.dataset.count = key;
+    b.append(Skin.span(icon), Object.assign(document.createElement('span'), {textContent: name}), small);
+    b.addEventListener('click', () => { tab = key; armed = null; render(); });
+    return b;
+  }));
+}
+function counts(){
+  const set = key => key === 'all' ? Skin.all() : key === 'mine' ? Skin.all().filter(c => owned.has(c.id)) : byPack(key);
+  document.querySelectorAll('[data-count]').forEach(s => {
+    const key = s.dataset.count, list = set(key);
+    s.textContent = key === 'mine' ? ` ${list.length}` : key === 'all' ? ` ${owned.size}/${list.length}` : ` ${list.filter(c => owned.has(c.id)).length}/${list.length}`;
+  });
+}
+function render(){
+  document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-pressed', t.dataset.key === tab));
+  counts();
+  let list = tab === 'all' ? Skin.all() : tab === 'mine' ? Skin.all().filter(c => owned.has(c.id)) : byPack(tab);
+  list = [...list].sort((a, b) => ORDER.indexOf(a.rarityName) - ORDER.indexOf(b.rarityName) || a.number - b.number);
+  const banner = $('banner');
+  banner.hidden = !PACKS[tab];
+  if (PACKS[tab]){
+    const [name, , c, c2] = PACKS[tab], have = list.filter(s => owned.has(s.id)).length;
+    banner.style.setProperty('--c', c); banner.style.setProperty('--c2', c2);
+    const left = list.filter(s => !owned.has(s.id)).reduce((t, s) => t + s.price, 0);
+    banner.replaceChildren();
+    const t = document.createElement('div'), h = document.createElement('h2'), p = document.createElement('p'), prog = document.createElement('div'), bar = document.createElement('div'), fill = document.createElement('i');
+    h.textContent = name; p.textContent = `${tab} · ${list.length} mascots · ${left ? left.toLocaleString('en') + ' 🪙 to collect them all' : 'Collection complete! 🎉'}`;
+    t.append(h, p);
+    prog.className = 'prog'; prog.textContent = `${have} of ${list.length} collected`; bar.className = 'bar'; fill.style.width = (have / list.length * 100) + '%'; bar.append(fill); prog.append(bar);
+    banner.append(t, prog);
+  }
+  $('grid').replaceChildren(...(list.length ? list.map(card) : [Object.assign(document.createElement('li'), {className: 'empty', textContent: 'Nothing here yet. Buy a skin and it shows up in your collection.'})]));
+}
+function card(c){
+  const li = document.createElement('li'); li.className = 'card' + (equipped === c.id ? ' equipped' : '');
+  li.style.setProperty('--rc', c.rarityColor);
+  const art = document.createElement('div'); art.className = 'art';
+  const img = new Image(); img.alt = c.name; img.loading = 'lazy'; img.src = Skin.dataURL(c.id, true); art.append(img);
+  const info = document.createElement('div'); info.className = 'info';
+  const h = document.createElement('h3'); h.textContent = c.name;
+  const r = document.createElement('span'); r.className = 'rar'; r.textContent = c.rarityName;
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'buy';
+  const free = STARTER.has(c.id);
+  if (equipped === c.id){ b.textContent = '✓ Wearing'; b.disabled = true; b.classList.add('own'); }
+  else if (owned.has(c.id)){ b.textContent = 'Wear this'; b.classList.add('own'); b.addEventListener('click', () => wear(c)); }
+  else if (coins < c.price){ b.textContent = `🪙 ${c.price} · need ${c.price - coins} more`; b.disabled = true; }
+  else {
+    b.textContent = armed === c.id ? `Confirm: spend ${c.price} 🪙` : `Buy · 🪙 ${c.price}`;
+    if (armed === c.id) b.classList.add('confirm');
+    b.addEventListener('click', () => { if (armed !== c.id){ armed = c.id; clearTimeout(armTimer); armTimer = setTimeout(() => { armed = null; render(); }, 3000); render(); } else buy(c); });
+  }
+  if (free) r.textContent = `${c.rarityName} · Free`;
+  info.append(r, h, b); li.append(art, info);
+  return li;
+}
+async function buy(c){
+  armed = null; clearTimeout(armTimer);
+  try {
+    const res = await BB.api('/shop/buy', {method: 'POST', body: {skin_id: c.id}});
+    owned.add(c.id); setCoins(res.coins, true); render();
+    toast(`🎉 Unlocked ${c.name}!`);
+    if (window.fxConfetti) fxConfetti(70);
+  } catch (e) { toast(e.message, true); render(); }
+}
+async function wear(c){
+  try {
+    const res = await BB.api('/me/skin', {method: 'POST', body: {skin_id: c.id}});
+    equipped = res.equipped; paintMe(); setCoins(coins); render(); toast(`Now wearing ${c.name}`);
+  } catch (e) { toast(e.message, true); }
+}
+(async () => {
+  user = await BB.check();
+  if (!user) return location.replace('login.html?next=shop.html');
+  $('back').href = BB.home(user.role); $('logo').href = BB.home(user.role);
+  if (!Skin.ready) return toast('The skin pack didn’t load.', true);
+  try {
+    const [mine, starter] = await Promise.all([BB.api('/me/skins'), BB.api('/shop/starter')]);
+    starter.starter.forEach(id => STARTER.add(id));
+    owned = new Set(mine.owned); equipped = mine.equipped; coins = mine.coins;
+  } catch (e) { return toast(e.message, true); }
+  $('coins').textContent = coins.toLocaleString('en');
+  paintMe(); buildTabs(); render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My BrainBlitz | Student</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script>
+(() => { let s = null; try { s = localStorage.getItem('brainblitz-theme'); } catch (e) {}
+  document.documentElement.dataset.theme = s || 'light'; })();
+</script>
+<link rel="stylesheet" href="fun.css">
+<style>
+:root{--violet:#7C3AED;--violet-edge:#5B21B6;--violet-soft:#F1EBFE;--lime:#A3E635;--lime-edge:#65A30D;--night:#140A2E;--ink:#1B1033;--muted:#5D5675;
+  --paper:#FDF2F8;--white:#fff;--white-edge:#E9B5DA;--line:#F3D3EA;--text:#1B1033;--ring:#6D28D9;--radius:18px;--radius-btn:12px;
+  --spring:cubic-bezier(.34,1.56,.64,1);--display:"Bricolage Grotesque",system-ui,sans-serif;--body:"Plus Jakarta Sans",system-ui,sans-serif;color-scheme:light}
+:root[data-theme="dark"]{--paper:#1B0A3A;--white:#2A1458;--white-edge:#6B3FA8;--line:#4A2A80;--text:#F3F0FF;--muted:#D2C6F0;--violet-soft:#3A1F70;--ring:#A3E635;color-scheme:dark}
+*{box-sizing:border-box;margin:0}
+body{font:500 1rem/1.5 var(--body);color:var(--text);min-height:100vh;background:var(--paper)}
+:focus-visible{outline:3px solid var(--ring);outline-offset:3px}
+h1,h2,h3{font-family:var(--display);font-weight:800;line-height:1.05;letter-spacing:-.01em}
+.wrap{width:min(1100px,100% - 32px);margin:0 auto;position:relative;z-index:1}
+header{display:flex;align-items:center;gap:10px;padding:14px 0;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font:800 1.4rem var(--display);margin-right:auto}
+.logo svg{width:34px;height:34px}
+.chip{display:flex;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;background:var(--violet-soft);font-weight:700;white-space:nowrap}
+.chip.coin{background:#FEF3C7;color:#78350F;font-family:var(--display)}
+.chip.coin.pop{animation:coinpop .6s var(--spring)}
+@keyframes coinpop{40%{transform:scale(1.3) rotate(-6deg)}}
+.chip .skin{height:2rem}
+.sm{border:2px solid var(--white-edge);background:var(--white);color:var(--text);border-radius:var(--radius-btn);padding:8px 14px;font:700 .9rem var(--body);cursor:pointer;text-decoration:none;white-space:nowrap}
+
+/* tabs: every one its own colour */
+.tabs{display:flex;gap:10px;margin:6px 0 20px;overflow-x:auto;padding:4px 2px 10px}
+.tab{flex:none;display:flex;align-items:center;gap:8px;border:0;border-radius:16px;padding:12px 20px;font:800 1.05rem var(--display);cursor:pointer;color:#fff;text-decoration:none;background:linear-gradient(135deg,var(--a),var(--b));box-shadow:0 5px 0 var(--e);opacity:.78;transition:transform .2s var(--spring),opacity .2s}
+.tab:hover{transform:translateY(-3px);opacity:1}
+.tab[aria-selected="true"]{opacity:1;transform:translateY(-2px) scale(1.04);box-shadow:0 5px 0 var(--e),0 0 26px 4px var(--a)}
+.tab span{font-size:1.2rem}
+.t-home{--a:#EC4899;--b:#8B5CF6;--e:#9D174D}.t-badges{--a:#F59E0B;--b:#EF4444;--e:#B45309}.t-games{--a:#06B6D4;--b:#6366F1;--e:#0E7490}.t-shop{--a:#22C55E;--b:#14B8A6;--e:#15803D}
+
+/* big colourful banner at the top of every tab */
+.banner{position:relative;overflow:hidden;border-radius:28px;padding:clamp(22px,4vw,40px);color:#fff;background:linear-gradient(130deg,var(--a),var(--b));box-shadow:0 10px 0 var(--e)}
+.banner::before{content:"";position:absolute;inset:0;background:radial-gradient(circle,rgba(255,255,255,.2) 2px,transparent 2.5px) 0 0/24px 24px}
+.banner>*{position:relative}
+.banner h1,.banner h2{font-size:clamp(2rem,5vw,3.2rem)}
+.banner p{margin-top:8px;color:rgba(255,255,255,.95);max-width:50ch}
+.panel[hidden]{display:none}
+.panel{animation:panelIn .5s var(--spring)}
+@keyframes panelIn{from{opacity:0;transform:translateY(24px)}}
+
+/* home hero */
+.hero{display:grid;grid-template-columns:1.15fr 1fr;gap:28px;align-items:center}
+.who{display:flex;align-items:center;gap:18px}
+.mascot{position:relative;border:0;background:none;cursor:pointer;padding:0;flex:none}
+.mascot .skin{height:clamp(8rem,18vw,11rem);filter:drop-shadow(0 12px 0 rgba(0,0,0,.25));animation:float 3.2s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-12px) rotate(3deg)}}
+.mascot.hop .skin{animation:hop .7s var(--spring)}
+@keyframes hop{0%{transform:translateY(0)}35%{transform:translateY(-46px) rotate(-12deg) scale(1.08)}70%{transform:translateY(0) scale(1.1,.9)}100%{transform:none}}
+.bubble{position:absolute;left:100%;top:6%;margin-left:6px;width:max-content;max-width:210px;background:#fff;color:var(--ink);padding:10px 14px;border-radius:16px 16px 16px 4px;font:800 1rem var(--display);box-shadow:0 6px 0 rgba(0,0,0,.2);opacity:0;transform:scale(.6) translateX(-20px);transform-origin:left bottom;transition:all .35s var(--spring);pointer-events:none}
+.bubble.show{opacity:1;transform:none}
+.hi{font-size:clamp(2rem,5vw,3.4rem)}
+.hi span{color:var(--lime)}
+.lvl{margin-top:14px;max-width:380px}
+.lvl b{display:inline-block;background:var(--lime);color:var(--ink);border-radius:10px;padding:2px 12px;font:800 1.1rem var(--display)}
+.bar{height:18px;margin-top:10px;border-radius:99px;background:rgba(0,0,0,.3);overflow:hidden}
+.bar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--lime),#F472B6);background-size:200% 100%;box-shadow:0 0 16px var(--lime);transition:width 1.2s var(--spring);animation:flow 3s linear infinite}
+@keyframes flow{to{background-position:200% 0}}
+.lvl small{display:block;margin-top:6px;color:rgba(255,255,255,.92)}
+.join{background:var(--white);color:var(--text);border-radius:var(--radius);padding:22px}
+.join h2{font-size:1.6rem}.join p{color:var(--muted);margin:4px 0 14px}
+.pin{width:100%;border:3px solid var(--white-edge);border-radius:var(--radius-btn);background:var(--paper);color:var(--text);text-align:center;font:800 2.4rem var(--display);letter-spacing:.35em;padding:10px 0 10px .35em;min-height:68px;transition:transform .2s var(--spring),border-color .2s}
+.pin:focus{outline:3px solid var(--ring);outline-offset:2px;border-color:#EC4899;transform:scale(1.03)}
+.go{width:100%;margin-top:12px;border:0;border-radius:var(--radius-btn);padding:15px;font:800 1.2rem var(--display);cursor:pointer;background:linear-gradient(90deg,#7C3AED,#DB2777);color:#fff;--edge:#86198F;box-shadow:0 5px 0 var(--edge);transition:transform .15s var(--spring),box-shadow .15s}
+.go:hover{transform:translateY(-2px)}.go:active{transform:translateY(3px);box-shadow:0 2px 0 var(--edge)}
+.err{color:#B91C1C;font-weight:700;min-height:1.4em;margin-top:8px}
+:root[data-theme="dark"] .err{color:#FCA5A5}
+
+/* stat tiles */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:16px;margin-top:26px}
+.stat{position:relative;overflow:hidden;color:#fff;border-radius:var(--radius);padding:18px;background:linear-gradient(145deg,var(--a),var(--b));box-shadow:0 7px 0 var(--e);transition:transform .25s var(--spring)}
+.stat:hover{transform:translateY(-6px) rotate(-1.5deg)}
+.stat .e{font-size:2rem;display:inline-block;transition:transform .3s var(--spring)}.stat:hover .e{transform:scale(1.3) rotate(-10deg)}
+.stat b{display:block;font:800 2.3rem var(--display);line-height:1.1;margin-top:2px;text-shadow:0 2px 0 rgba(0,0,0,.18)}.stat span.l{font-weight:700;opacity:.95}
+.s1{--a:#3B82F6;--b:#6366F1;--e:#3730A3}.s2{--a:#F59E0B;--b:#F97316;--e:#B45309}.s3{--a:#EAB308;--b:#EF4444;--e:#B91C1C}.s4{--a:#10B981;--b:#06B6D4;--e:#0F766E}.s5{--a:#EF4444;--b:#EC4899;--e:#9D174D}.s6{--a:#A855F7;--b:#EC4899;--e:#6B21A8}
+
+/* shop nudge */
+.nudge{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:22px;padding:16px 20px;border-radius:var(--radius);background:linear-gradient(120deg,#22C55E,#14B8A6);color:#fff;box-shadow:0 6px 0 #15803D}
+.nudge .skin{height:3.4rem}.nudge b{font:800 1.25rem var(--display)}
+.nudge a{margin-left:auto;background:#fff;color:#14532D;border-radius:12px;padding:10px 18px;font:800 1rem var(--display);text-decoration:none;box-shadow:0 4px 0 rgba(0,0,0,.2)}
+
+/* badges + games */
+.badges{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px;margin-top:22px}
+.badge{display:flex;gap:16px;align-items:center;border-radius:var(--radius);padding:20px;color:#fff;background:linear-gradient(145deg,var(--a),var(--b));box-shadow:0 7px 0 var(--e);position:relative;overflow:hidden}
+.badge .e{font-size:3rem;transition:transform .3s var(--spring)}.badge:hover .e{transform:scale(1.25) rotate(-10deg)}
+.badge small{display:block;opacity:.92}.badge b{font:800 1.3rem var(--display)}
+.badge.locked{filter:grayscale(.85);opacity:.7}
+.badge:not(.locked)::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.35) 50%,transparent 65%);transform:translateX(-120%);animation:shine 3.5s ease-in-out infinite}
+@keyframes shine{60%,100%{transform:translateX(120%)}}
+.b1{--a:#F59E0B;--b:#EF4444;--e:#B91C1C}.b2{--a:#22C55E;--b:#06B6D4;--e:#0F766E}.b3{--a:#F43F5E;--b:#F97316;--e:#9A3412}
+ul.games{list-style:none;padding:0;display:grid;gap:14px;margin-top:22px}
+.game{display:grid;grid-template-columns:auto 1fr auto;gap:16px;align-items:center;background:var(--white);border:3px solid var(--line);border-radius:var(--radius);padding:14px 18px;animation:panelIn .5s var(--spring) backwards}
+.game:hover{border-color:#EC4899}
+.rank{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;background:linear-gradient(135deg,#8B5CF6,#EC4899);color:#fff;font:800 1.3rem var(--display);box-shadow:0 4px 0 #6B21A8}
+.rank.first{background:linear-gradient(135deg,#FDE047,#F59E0B);color:var(--ink);box-shadow:0 4px 0 #B45309}
+.game small{color:var(--muted);display:block}.pts{font:800 1.3rem var(--display);text-align:right}.gc{display:block;color:#B45309;font-weight:800}
+:root[data-theme="dark"] .gc{color:#FCD34D}
+.empty{text-align:center;padding:36px 16px;border:3px dashed var(--white-edge);border-radius:var(--radius);color:var(--muted);margin-top:22px}
+.empty b{display:block;font:800 1.4rem var(--display);color:var(--text);margin-bottom:6px}
+[hidden]{display:none!important}
+@media (max-width:760px){.hero{grid-template-columns:1fr}.chip span.n{display:none}.bubble{left:50%;top:-8px;margin:0;transform:translate(-50%,10px) scale(.6)}.bubble.show{transform:translate(-50%,-30px)}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body class="popbg" data-fx-float>
+<div class="wrap">
+  <header>
+    <a class="logo" href="index.html"><svg viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="10" fill="#7C3AED"/><path d="M19 5 9 19h7l-2 10 11-15h-7z" fill="#A3E635"/></svg>BrainBlitz</a>
+    <span class="chip coin" id="coinChip" title="Your coins"><span aria-hidden="true">🪙</span><b id="coins">0</b></span>
+    <span class="chip"><span id="face" aria-hidden="true"></span><span class="n" id="who">Student</span></span>
+    <button class="sm" type="button" id="logout">Log out</button>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Student home">
+    <button class="tab t-home" role="tab" id="tab-home" aria-selected="true" data-tab="home"><span aria-hidden="true">🏠</span>Home</button>
+    <button class="tab t-badges" role="tab" id="tab-badges" aria-selected="false" data-tab="badges"><span aria-hidden="true">🏅</span>Badges</button>
+    <button class="tab t-games" role="tab" id="tab-games" aria-selected="false" data-tab="games"><span aria-hidden="true">📜</span>My games</button>
+    <a class="tab t-shop" href="shop.html"><span aria-hidden="true">🛍️</span>Shop</a>
+  </nav>
+
+  <main>
+    <section class="panel" id="p-home" role="tabpanel" aria-labelledby="tab-home">
+      <div class="banner hero t-home">
+        <div class="who">
+          <button class="mascot" id="mascot" type="button" aria-label="Poke your mascot"><span id="mascotImg" aria-hidden="true"></span><span class="bubble" id="bubble" role="status"></span></button>
+          <div>
+            <h1 class="hi" id="hi">Hey there!</h1>
+            <div class="lvl"><b id="lvl">Level 1</b>
+              <div class="bar" role="progressbar" aria-label="Progress to next level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="pb"><i id="fill"></i></div>
+              <small id="xp">Play a game to start earning points.</small></div>
+          </div>
+        </div>
+        <form class="join glow" id="joinForm">
+          <h2>Got a game PIN?</h2><p>Type the 6 digits from your teacher’s screen.</p>
+          <label for="pin" style="position:absolute;left:-9999px">Game PIN</label>
+          <input class="pin" id="pin" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" placeholder="······">
+          <p class="err" id="err" role="alert"></p>
+          <button class="go glowbtn" type="submit">Join the game 🚀</button>
+        </form>
+      </div>
+      <div class="stats" id="stats"></div>
+      <div class="nudge" id="nudge" hidden><span id="nudgeFace" aria-hidden="true"></span><b id="nudgeText"></b><a href="shop.html">Open the shop</a></div>
+    </section>
+
+    <section class="panel" id="p-badges" role="tabpanel" aria-labelledby="tab-badges" hidden>
+      <div class="banner t-badges"><h2>Your badges</h2><p>Earn them by being fast, sharp and on a streak. Each one you collect shines.</p></div>
+      <div class="badges" id="badges"></div>
+    </section>
+
+    <section class="panel" id="p-games" role="tabpanel" aria-labelledby="tab-games" hidden>
+      <div class="banner t-games"><h2>My games</h2><p>Every game you played while logged in, with your rank and the coins you won.</p></div>
+      <ul class="games" id="games"></ul>
+      <div class="empty" id="empty" hidden><b>No games yet</b>When you join a game while logged in, your score, streaks and badges are saved here.</div>
+    </section>
+  </main>
+  <p style="height:60px"></p>
+</div>
+<script src="pack-mascots.js"></script><script src="skins.js"></script>
+<script src="config.js"></script><script src="account.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+$('logout').onclick = () => { BB.logout(); location.href = 'index.html'; };
+
+// tabs
+function showTab(name){
+  document.querySelectorAll('.tab[data-tab]').forEach(t => t.setAttribute('aria-selected', t.dataset.tab === name));
+  ['home', 'badges', 'games'].forEach(n => $('p-' + n).hidden = n !== name);
+  history.replaceState(null, '', '#' + name);
+}
+document.querySelectorAll('.tab[data-tab]').forEach(t => t.addEventListener('click', () => showTab(t.dataset.tab)));
+if (['badges', 'games'].includes(location.hash.slice(1))) showTab(location.hash.slice(1));
+
+// join form: digits pop as you type
+$('joinForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const pin = $('pin').value.trim();
+  if (!/^\d{6}$/.test(pin)) { $('err').textContent = 'Enter all 6 digits.'; $('pin').animate([{transform:'translateX(-8px)'},{transform:'translateX(8px)'},{transform:'none'}], {duration: 250}); return; }
+  location.href = `index.html?pin=${pin}`;
+});
+$('pin').addEventListener('input', () => {
+  $('pin').value = $('pin').value.replace(/\D/g, ''); $('err').textContent = '';
+  $('pin').animate([{transform:'scale(1.07)'},{transform:'scale(1)'}], {duration: 160});
+});
+
+// the mascot reacts when poked
+const CHEERS = ['Ready to blitz? ⚡', 'Let’s win this one! 🏆', 'Psst… I love coins 🪙', 'Faster = more points!', 'Streak time! 🔥', 'Boing! 🎈', 'Ask me nothing, I just bounce', 'Join a game, I dare you 😎'];
+let cheer = 0, bubbleTimer = null;
+$('mascot').addEventListener('click', e => {
+  const m = $('mascot'); m.classList.remove('hop'); void m.offsetWidth; m.classList.add('hop');
+  $('bubble').textContent = CHEERS[cheer++ % CHEERS.length]; $('bubble').classList.add('show');
+  clearTimeout(bubbleTimer); bubbleTimer = setTimeout(() => $('bubble').classList.remove('show'), 2200);
+  if (window.fxConfetti && cheer % 4 === 0) fxConfetti(40);
+});
+
+const el = (tag, cls, text) => Object.assign(document.createElement(tag), {className: cls || '', textContent: text ?? ''});
+function countUp(node, to, fmt = n => n.toLocaleString('en')){ const t0 = performance.now(); const tick = now => { const k = Math.min(1, (now - t0) / 900); node.textContent = fmt(Math.round(to * k)); if (k < 1) requestAnimationFrame(tick); }; requestAnimationFrame(tick); }
+function stat(cls, e, value, label, fmt){ const d = el('div', 'stat ' + cls), n = el('b'); d.append(el('span', 'e', e), n, el('span', 'l', label)); if (typeof value === 'number') countUp(n, value, fmt); else n.textContent = value; return d; }
+
+(async () => {
+  const user = await BB.require('student'); if (!user) return;
+  const face = Skin.mine(user.name);
+  $('who').textContent = user.name; Skin.fill($('face'), face); Skin.fill($('mascotImg'), face);
+  $('hi').replaceChildren('Hey ', el('span', '', user.name), '! 👋');
+  let p;
+  try { p = await BB.api('/me/progress'); } catch (e) { $('err').textContent = e.message; return; }
+  $('lvl').textContent = `Level ${p.level}`;
+  countUp($('coins'), p.coins); $('coinChip').classList.add('pop');
+  const pct = Math.round(p.xp_into_level / p.xp_per_level * 100);
+  setTimeout(() => $('fill').style.width = pct + '%', 150);
+  $('pb').setAttribute('aria-valuenow', pct);
+  $('xp').textContent = p.games_played ? `${(p.xp_per_level - p.xp_into_level).toLocaleString('en')} points to level ${p.level + 1}` : 'Play a game to start earning points.';
+  $('stats').replaceChildren(stat('s1', '🎮', p.games_played, 'games played'), stat('s2', '⭐', p.total_points, 'total points'),
+    stat('s3', '🏆', p.wins, 'wins'), stat('s4', '🎯', p.avg_accuracy ?? '–', 'accuracy', n => n + '%'), stat('s5', '🔥', p.best_streak, 'best streak'), stat('s6', '🪙', p.coins, 'coins'));
+  $('badges').replaceChildren(...p.badges.map((b, i) => {
+    const d = el('div', `badge b${i + 1}` + (b.times ? '' : ' locked')), t = el('div');
+    t.append(el('b', '', b.name), el('small', '', b.times ? `Earned ${b.times}×` : 'Not earned yet'));
+    d.append(el('span', 'e', b.icon), t); return d;
+  }));
+  $('empty').hidden = p.recent.length > 0;
+  $('games').replaceChildren(...p.recent.map((g, i) => {
+    const li = el('li', 'game'), mid = el('div');
+    li.style.animationDelay = (i * 60) + 'ms';
+    li.append(el('div', 'rank' + (g.rank === 1 ? ' first' : ''), '#' + g.rank));
+    mid.append(el('b', '', g.title), el('small', '', `${g.mode === 'blitz_racer' ? '🏎️ Blitz Racer' : '❓ Classic'} · ${g.players} players · ${new Date(g.when + 'Z').toLocaleDateString()}${g.badges.length ? ' · ' + g.badges.join(' ') : ''}`));
+    const right = el('div', 'pts', g.score.toLocaleString('en') + ' pts');
+    if (g.coins) right.append(el('span', 'gc', `+${g.coins} 🪙`));
+    li.append(mid, right);
+    return li;
+  }));
+  // shop nudge: how many skins could be bought right now
+  try {
+    const mine = await BB.api('/me/skins'), owned = new Set(mine.owned);
+    const can = Skin.all().filter(c => !owned.has(c.id) && c.price <= mine.coins);
+    if (can.length){
+      const best = can.sort((a, b) => b.price - a.price)[0];
+      Skin.fill($('nudgeFace'), best.id);
+      $('nudgeText').textContent = `You have enough coins to unlock ${can.length} skin${can.length === 1 ? '' : 's'}, like ${best.name}!`;
+      $('nudge').hidden = false;
+    }
+  } catch (e) {}
+})();
+</script>
+<script src="fun.js" defer></script>
+</body>
+</html>
