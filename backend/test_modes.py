@@ -35,7 +35,7 @@ def test_fish_rarities_pay_more_the_rarer_they_are():
     best = {}
     for spot in modes.SPOTS:
         for _ in range(3000):
-            f = modes.catch_fish(spot, .5, rng)
+            f = modes.catch_fish(spot, rng)
             if not f["junk"]:
                 best.setdefault(f["rarity"], []).append(f["lbs"])
     means = [sum(best[r]) / len(best[r]) for r in modes.RARITIES]
@@ -47,17 +47,53 @@ def test_fish_rarities_pay_more_the_rarer_they_are():
 def test_deep_water_is_rarer_but_riskier_than_the_shallows():
     rng = random.Random(3)
     def stats(spot):
-        casts = [modes.catch_fish(spot, .5, rng) for _ in range(4000)]
+        casts = [modes.catch_fish(spot, rng) for _ in range(4000)]
         return (sum(c["junk"] for c in casts) / 4000, sum(c.get("rarity") in ("epic", "legendary", "mythic") for c in casts) / 4000)
     shallow, deep = stats("shallows"), stats("deep")
     assert deep[0] > shallow[0] and deep[1] > shallow[1] * 5
 
 
-def test_fast_answers_are_luckier():
-    rng = random.Random(5)
-    fast = sum(modes.catch_fish("reef", .05, rng).get("lbs", 0) for _ in range(4000))
-    slow = sum(modes.catch_fish("reef", .9, rng).get("lbs", 0) for _ in range(4000))
-    assert fast > slow
+def play(r, ps, player, choice, rng=None):
+    r.mode_state, out = modes.act(r, ps, player, choice, rng or random.Random(1))
+    return out
+
+
+def test_fishing_casts_first_and_only_a_right_answer_lands_the_fish():
+    r = room("fishy_blob")
+    ann = seat(r, "a", "Ann")
+    ps, st = table(ann), lambda: r.mode_state["m"]["p"]["a"]
+    r.mode_state = modes.before_question(r, "a")
+    assert st()["offer"]["game"] == "cast"
+    out = play(r, ps, ann, {"power": 99}, random.Random(4))
+    assert out.me[0]["type"] == "hooked" and set(out.me[0]) == {"type", "size"}       # the species stays secret
+    assert modes.before_question(r, "a") == r.mode_state                              # one fish at a time
+    lbs = st()["hook"]["lbs"]
+    r.mode_state = modes.on_answer(r, ann, ps, False, .1, 0)
+    assert ann.score == 0
+    r.mode_state = modes.on_answer(r, ann, ps, True, .1, 900)                         # quick answers land heavier fish
+    assert st()["v"] >= lbs and st()["catches"] == 1
+    r.mode_state, _, _ = modes.settle(r, ps, 1)
+    assert st()["hook"] is None
+    assert [modes.spot_for(p) for p in (0, 50, 100)] == ["shallows", "reef", "deep"]
+
+
+def test_play_reports_are_capped_and_junk_is_ignored():
+    for mode, best, most in (("boss_brawl", {"hits": 10 ** 9}, 20 + modes.BOSS_HITS),
+                             ("last_blob", {"stars": 10 ** 9, "power": True}, 25 * modes.BLOB_STARS),
+                             ("team_battle", {"tags": 10 ** 9, "oops": -5}, 20 * modes.TEAM_TAGS),
+                             ("cafe_rush", {"served": 10 ** 9, "fast": 10 ** 9}, 7 * 10 + 7 * 2)):
+        for choice, want in ((best, most), ({}, 0), ({"hits": "9", "stars": None, "tags": True, "served": 1.5, "buy": []}, 0)):
+            r = room(mode)
+            ann = seat(r, "a", "Ann")
+            ps = table(ann)
+            r.mode_state = modes.on_start(r, [ann], 10)
+            r.mode_state = modes.on_answer(r, ann, ps, True, 0, 0)
+            base = 20 if mode == "boss_brawl" else 0
+            for wrong_type in (0, "1", None, [1]):
+                assert not play(r, ps, ann, wrong_type).me
+            assert play(r, ps, ann, choice).me
+            assert ann.score == (want if choice is best else base), mode
+            assert not play(r, ps, ann, best).me                                      # only once
 
 
 def test_hacker_passwords_are_five_different_readable_choices():
@@ -217,11 +253,11 @@ def test_gold_steal_and_swap_move_gold_between_players():
 
 
 def test_picks_only_work_once_and_only_in_range():
-    r = room("fishy_blob")
+    r = room("gold_rush")
     ann = seat(r, "a", "Ann")
     ps = table(ann)
-    r.mode_state["m"]["p"]["a"]["offer"] = {"step": "spot", "title": "", "sub": "", "options": [{}] * 3,
-                                            "hidden": {"spots": list(modes.SPOTS), "frac": .1}}
+    r.mode_state["m"]["p"]["a"]["offer"] = {"step": "chest", "title": "", "sub": "", "options": [{}] * 3,
+                                            "hidden": {"rolls": [{"kind": "coin", "amount": 9, "pct": 0}] * 3}}
     before = r.mode_state
     for bad in (9, -1, "1", None, True):
         r.mode_state, out = modes.act(r, ps, ann, bad)
@@ -232,16 +268,21 @@ def test_picks_only_work_once_and_only_in_range():
     assert not out.me
 
 
-def test_tower_waves_cost_hearts_and_knock_you_out():
+def test_towers_cost_coins_and_leaks_cost_hearts():
     r = room("tower_defense")
     ann, ben = seat(r, "a", "Ann"), seat(r, "b", "Ben")
-    ps = table(ann, ben)
-    r.mode_state["m"]["p"]["a"]["power"] = 100
-    for wave in range(1, 4):
-        r.mode_state, _, _ = modes.settle(r, ps, wave)
+    ps, st = table(ann, ben), r.mode_state["m"]["p"]
+    r.mode_state = modes.on_answer(r, ann, ps, True, 0, 900)                          # 80 to start + 80
+    play(r, ps, ann, {"builds": [[0, "archer"], [0, "archer"], [0, "mage"], [1, "mage"], [99, "archer"], "x", [2, "nope"]],
+                      "leaked": 0})
     st = r.mode_state["m"]["p"]
-    assert st["a"]["waves"] == 3 and st["a"]["hearts"] == 3 and not st["a"]["out"] and ann.score == 400
-    assert st["b"]["hearts"] == 0 and st["b"]["out"]
+    assert st["a"]["grid"] == {"0": ["archer", 2]} and st["a"]["coins"] == 80         # no mixing, no going into debt
+    assert ann.score == 10 * 6 + 50 and st["a"]["hearts"] == 3 and st["a"]["waves"] == 1
+    for _ in range(3):                                                                # Ben has no towers, whatever his phone says
+        r.mode_state = modes.on_miss(r, [ann, ben], ["b"])
+        play(r, ps, ben, {"leaked": 0})
+    st = r.mode_state["m"]["p"]
+    assert st["b"]["out"] and st["b"]["hearts"] == 0
     assert modes.board_info(r, [ann, ben]) == {"kind": "alive", "alive": 1, "total": 2}
 
 
@@ -264,31 +305,35 @@ def test_boss_dies_and_ends_the_game():
     ann = seat(r, "a", "Ann")
     r.mode_state = modes.on_start(r, [ann], 1)
     assert r.mode_state["m"]["boss"]["max"] == 120
-    r.mode_state["m"]["boss"]["hp"] = 25
+    r.mode_state["m"]["boss"]["hp"] = 20
     r.mode_state = modes.on_answer(r, ann, table(ann), True, 0, 1000)
-    assert r.mode_state["m"]["boss"]["hp"] == 0 and r.mode_state["over"] and ann.score == 25
+    assert r.mode_state["m"]["boss"]["hp"] == 0 and r.mode_state["over"] and ann.score == 20
 
 
-def test_teams_are_balanced_and_rally_helps_teammates():
+def test_teams_are_balanced_and_tag_shows_who_is_who():
     r = room("team_battle")
     ps = [seat(r, str(i), f"P{i}", random.Random(i)) for i in range(6)]
-    teams = [r.mode_state["m"]["p"][p.id]["team"] for p in ps]
-    assert teams.count("red") == teams.count("blue") == 3
-    me = ps[0]
-    mates = [p for p in ps[1:] if r.mode_state["m"]["p"][p.id]["team"] == r.mode_state["m"]["p"]["0"]["team"]]
-    r.mode_state["m"]["p"]["0"]["offer"] = modes._power_offer("team_battle", random)
-    r.mode_state, _ = modes.act(r, table(*ps), me, 2)
-    assert all(p.score == 20 for p in mates) and len(mates) == 2
+    team = {p.nickname: r.mode_state["m"]["p"][p.id]["team"] for p in ps}
+    assert list(team.values()).count("red") == 3
+    r.mode_state = modes.on_answer(r, ps[0], table(*ps), True, .5, 700)
+    data = r.mode_state["m"]["p"]["0"]["offer"]["data"]
+    assert {team[x["name"]] for x in data["rivals"]} == {"red", "blue"} - {team["P0"]}
+    assert {team[x["name"]] for x in data["mates"]} == {team["P0"]} and len(data["mates"]) == 2
+    play(r, table(*ps), ps[0], {"tags": 5, "oops": 2})
+    assert ps[0].score == 700 + 60
 
 
-def test_cafe_upgrades_raise_income():
+def test_cafe_upgrades_cost_cash_and_raise_income():
     r = room("cafe_rush")
     ann = seat(r, "a", "Ann")
     ps = table(ann)
-    r.mode_state = modes.on_answer(r, ann, ps, True, 0, 1000, random.Random(1))
-    assert ann.score == 22 and len(r.mode_state["m"]["p"]["a"]["offer"]["options"]) == 3
-    r.mode_state, _ = modes.act(r, ps, ann, 0)
-    assert r.mode_state["m"]["p"]["a"]["base"] > 15
+    r.mode_state["m"]["total"] = 9
+    r.mode_state = modes.on_answer(r, ann, ps, True, .9, 1000)
+    play(r, ps, ann, {"buy": "menu", "served": 5})                                    # can't afford it yet
+    assert ann.score == 50
+    r.mode_state = modes.on_answer(r, ann, ps, True, .9, 1000)
+    play(r, ps, ann, {"buy": "menu", "served": 5, "fast": 1})
+    assert ann.score == 50 - 30 + 5 * 14 + 2 and r.mode_state["m"]["p"]["a"]["up"]["menu"] == 1
 
 
 def test_modes_survive_a_json_round_trip():
@@ -341,6 +386,12 @@ def quick_pauses(monkeypatch):
     import paced
     monkeypatch.setattr(paced, "PAUSE_RIGHT", .05)
     monkeypatch.setattr(paced, "PAUSE_WRONG", .05)
+    monkeypatch.setattr(paced, "LAND_SECONDS", .05)
+    monkeypatch.setattr(paced, "BITE_SECONDS", .05)
+
+
+def pick(sock, offer):
+    sock.send_json({"type": "mode_action", "choice": {"power": 90} if offer["step"] == "play" else 0})
 
 
 def resolve(sock):
@@ -348,7 +399,7 @@ def resolve(sock):
     for _ in range(30):
         event = sock.receive_json()
         if event["type"] == "mode_offer":
-            sock.send_json({"type": "mode_action", "choice": 0})
+            pick(sock, event)
         if event["type"] == "question_shown":
             return event
     raise AssertionError("no next question")
@@ -371,16 +422,18 @@ def test_self_paced_game_in_every_mode(client, clock, mode):
         assert "offer" not in ann_state
     assert client.post(f"/rooms/{pin}/start", headers=headers).status_code == 200
     assert until(host, "paced_start")["total"] == 2
-    first = until(ann, "question_shown")
-    assert first["index"] == 0 and until(ben, "question_shown")["index"] == 0
+    assert resolve(ann)["index"] == 0 and resolve(ben)["index"] == 0      # (in Fishy Blob, after a cast)
     clock.now += 1
     ann.send_json({"type": "mode_action", "choice": 0})                   # nothing to pick before answering
     ann.send_json({"type": "answer_submitted", "chosen_index": 1})
     result = until(ann, "paced_result")                                   # told at once, no reveal to wait for
     assert result["correct"] is True and result["correct_index"] == 1 and result["points"] > 0
-    offer = until(ann, "mode_offer")
-    assert len(offer["options"]) >= 2 and "hidden" not in offer
-    ann.send_json({"type": "mode_action", "choice": 0})
+    if mode == "fishy_blob":
+        assert result["fish"]["lbs"] > 0
+    else:
+        offer = until(ann, "mode_offer")
+        assert "hidden" not in offer and (offer.get("game") if offer["step"] == "play" else len(offer["options"]) == 3)
+        pick(ann, offer)
     assert resolve(ann)["index"] == 1                                     # Ann moves on while Ben hasn't answered
     ben.send_json({"type": "answer_submitted", "chosen_index": 0})
     assert until(ben, "paced_result")["correct"] is False
@@ -395,7 +448,7 @@ def test_self_paced_game_in_every_mode(client, clock, mode):
         for _ in range(30):                                               # picks, then the finish line
             event = sock.receive_json()
             if event["type"] == "mode_offer":
-                sock.send_json({"type": "mode_action", "choice": 0})
+                pick(sock, event)
             if event["type"] in ("player_finished", "game_over"):      # the boss can fall before the last question
                 break
         else:
@@ -420,14 +473,37 @@ def test_the_host_can_end_a_self_paced_game_early_and_late_players_can_join(clie
     assert until(ann, "game_over")
 
 
-def test_a_pick_nobody_makes_is_made_for_them_and_play_goes_on(client, clock, monkeypatch):
+@pytest.mark.parametrize("mode", ["gold_rush", "cafe_rush", "fishy_blob", "tower_defense"])
+def test_a_pick_nobody_makes_is_made_for_them_and_play_goes_on(client, clock, monkeypatch, mode):
     import paced
     monkeypatch.setattr(paced, "PICK_SECONDS", .1)
-    headers, pin, host, phones = play_round(client, clock, "cafe_rush")
+    monkeypatch.setattr(paced, "PLAY_SECONDS", .1)
+    headers, pin, host, phones = play_round(client, clock, mode)
     ann, _ = phones["Ann"]
     client.post(f"/rooms/{pin}/start", headers=headers)
-    until(ann, "question_shown")
+    until(ann, "question_shown")                                          # never cast: the line is thrown for them
     clock.now += 1
     ann.send_json({"type": "answer_submitted", "chosen_index": 1})
-    until(ann, "mode_offer")
     assert until(ann, "question_shown")["index"] == 1                     # never picked: auto-picked, next question
+
+
+def test_racers_earn_nitro_once_and_only_after_a_right_answer(client, clock):
+    headers, pin, host, phones = play_round(client, clock, "blitz_racer")
+    (ann, _), (ben, _) = phones["Ann"], phones["Ben"]
+    client.post(f"/rooms/{pin}/start", headers=headers)
+    until(ann, "question_shown"), until(ben, "question_shown")
+    ann.send_json({"type": "mode_action", "choice": {"nitro": 8}})        # before the reveal: ignored
+    ann.send_json({"type": "answer_submitted", "chosen_index": 1})
+    ben.send_json({"type": "answer_submitted", "chosen_index": 0})
+    until(ann, "reveal"), until(ann, "leaderboard")
+    ben.send_json({"type": "mode_action", "choice": {"nitro": 8}})        # wrong answer: no nitro
+    ann.send_json({"type": "mode_action", "choice": {"nitro": 999}})
+    at = {p["nickname"]: p["position"] for p in until(ann, "leaderboard")["players"]}
+    assert at == {"Ann": 132, "Ben": 0}
+    ann.send_json({"type": "mode_action", "choice": {"nitro": 8}})        # once per question
+    client.post(f"/rooms/{pin}/next", headers=headers)
+    until(ann, "question_shown")
+    ann.send_json({"type": "answer_submitted", "chosen_index": 0})
+    ben.send_json({"type": "answer_submitted", "chosen_index": 0})
+    until(ann, "reveal")
+    assert {p["nickname"]: p["position"] for p in until(ann, "leaderboard")["players"]}["Ann"] == 132

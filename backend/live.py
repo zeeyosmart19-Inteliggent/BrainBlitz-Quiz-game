@@ -15,7 +15,7 @@ from sqlalchemy import func, select
 
 from auth import host_from_token
 import modes
-from blitz_racer import apply_mode_effect, race_over_event
+from blitz_racer import apply_mode_effect, race_over_event, use_nitro
 from db import SessionLocal
 from models import AnswerLog, GameRoom, Player, Question, utcnow
 from scoring import score_answer
@@ -225,6 +225,29 @@ async def mode_action(websocket, room_id, player_id, choice):
         await paced.after_pick(room_id, player_id)      # a pick done: their next question comes straight away
 
 
+async def race_nitro(room_id, player_id, choice):
+    """Blitz Racer: between questions, whoever answered right drives for nitro cans."""
+    async with locks[room_id]:
+        with SessionLocal() as db:
+            room = db.scalar(select(GameRoom).where(GameRoom.id == room_id).with_for_update())
+            player = db.get(Player, player_id)
+            if room is None or player is None or room.status != "reveal" or not isinstance(choice, dict):
+                return
+            question = questions_of(db, room)[room.current_question_index]
+            right = db.scalar(select(AnswerLog.id).where(
+                AnswerLog.player_id == player_id, AnswerLog.question_id == question.id,
+                AnswerLog.chosen_index == question.correct_index))
+            if not right or not use_nitro(room, player, choice.get("nitro"), room.current_question_index):
+                return
+            players = players_of(db, room)
+            race_over = race_over_event(room, players, questions_exhausted=False)
+            db.commit()
+            board = leaderboard_event(room, players)
+        await broadcast(room_id, board)
+        if race_over:
+            await broadcast(room_id, without_ids(race_over, players))
+
+
 def without_ids(race_over, players):
     """mode_state is keyed by player id, and an id is the key to play as that player."""
     return {**race_over, "positions": [{"nickname": p.nickname,
@@ -404,7 +427,10 @@ async def room_socket(websocket: WebSocket, pin: str):
                     await submit_answer(websocket, room_id, player_id, message.get("chosen_index"))
             elif (player_id and isinstance(message, dict) and message.get("type") == "mode_action"
                     and connections[room_id].get(websocket) == player_id):
-                await mode_action(websocket, room_id, player_id, message.get("choice"))
+                if self_paced:
+                    await mode_action(websocket, room_id, player_id, message.get("choice"))
+                else:
+                    await race_nitro(room_id, player_id, message.get("choice"))
     except (WebSocketDisconnect, RuntimeError):
         pass
     finally:

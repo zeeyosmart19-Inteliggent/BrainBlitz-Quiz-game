@@ -167,6 +167,12 @@
   function layerOff(){ clearTimeout(offerTimer); clearTimeout(resultTimer); mlayer.classList.remove('on'); mlayer.replaceChildren(); }
   function showOffer(offer, now){
     clearTimeout(offerTimer);
+    if (offer.step === 'play'){                       // a game to play, not a list to pick from
+      const m = document.body.dataset.mode;
+      if (window.Arcade?.has(m)){ Arcade.enter(m, {avatar: seat?.face}); Arcade.offer(offer, act, offer.game === 'cast' || now && !lastAction ? 0 : 1300); }
+      else act({});
+      return;
+    }
     const open = () => {
       const kids = [make('h2', '', offer.title), make('p', 'msub', offer.sub)];
       {
@@ -221,6 +227,8 @@
     if (event.index === 0 && document.body.dataset.mode === 'crypto_crunch' && !document.getElementById('boot') && !question.booted){ question.booted = true; boot(); }
     chosen = null; verdict = '';
     layerOff(); mtoast.classList.remove('on');
+    const arcade = document.body.dataset.mode;
+    if (window.Arcade?.has(arcade)){ Arcade.enter(arcade, {avatar: seat?.face}); Arcade.tell({type: 'progress', index: event.index, total: event.total}); Arcade.question(); }
     openPad();
     newRound();
     shapes.forEach((b, i) => {
@@ -273,6 +281,7 @@
     }
   }
   function showFinishedWaiting(score){
+    window.Arcade?.leave();
     clearTimeout(offerTimer); clearTimeout(resultTimer);
     const card = make('div', 'mres good');
     card.append(make('div', 'big', '🏁'), make('h2', '', 'You finished!'),
@@ -284,6 +293,7 @@
     if (event.type === 'mode_hud') showHud(event);
     if (event.type === 'mode_offer') showOffer(event, Date.now() - lastAction < 6000);
     if (event.type === 'mode_result') showResult(event);
+    if (event.type === 'hooked') Arcade.tell(event);
     if (event.type === 'state' && event.status === 'lobby') wearEquipped();
     if (event.type === 'state'){ wear(event.mode); showHud(event.hud); }
     if (event.type === 'state' && event.question){
@@ -299,17 +309,19 @@
       verdict = event.correct_index === null ? 'Thanks for voting!' : chosen === null ? 'Time’s up!'
         : chosen === event.correct_index ? '✓ Correct!' : 'Not quite. The next one is yours.';
       showVerdict(event.correct_index);
+      if (event.correct_index !== null && chosen === event.correct_index && document.body.dataset.mode === 'blitz_racer' && window.Arcade?.has('blitz_racer')) Arcade.offer({game: 'nitro'}, act, 1100);
     }
     if (event.type === 'paced_result'){          // self-paced modes: told straight away, the next question follows by itself
       verdict = event.correct === null ? 'Time’s up!' : event.correct ? `✓ Correct! +${event.points}` : 'Not quite. Here comes the next one…';
       showVerdict(event.correct_index);
+      window.Arcade?.verdict(event.correct, event);
     }
     if (event.type === 'player_finished') showFinishedWaiting(event.score);
     if (event.type === 'leaderboard' && verdict){
       const place = event.players.findIndex(p => p.nickname === seat.name);
       if (place >= 0) $('sent').textContent = `${verdict} ${event.players[place].score.toLocaleString('en')} ${event.unit || 'points'}, number ${place + 1}.`;
     }
-    if (event.type === 'game_over'){ layerOff(); mhud.hidden = true; finished(); }
+    if (event.type === 'game_over'){ window.Arcade?.leave(); layerOff(); mhud.hidden = true; finished(); }
   }
 
   // Back from the shop: wear the skin they equipped there (lobby only, the server checks they own it)
@@ -385,7 +397,7 @@
   const panel = $('waiting'), title = panel.querySelector('h2'), prompt = panel.querySelector('p');
   $('myName').after(Object.assign(document.createElement('div'), {id: 'phoneResult', hidden: true}));
   const quit = () => {
-    leaveSeat(); wear(null); endcard.classList.remove('on'); question.booted = false;
+    leaveSeat(); wear(null); window.Arcade?.leave(); endcard.classList.remove('on'); question.booted = false;
     $('phoneResult').hidden = true;
     title.textContent = 'You’re in! 🎉';
     prompt.textContent = 'See your name on the screen?';

@@ -58,6 +58,27 @@ def apply_mode_effect(room, player, correct, server_elapsed_ms, time_limit_secon
         player.finished_at = datetime.now(timezone.utc).replace(tzinfo=None)
 
 
+NITRO_CANS, NITRO_PUSH = 8, 4  # the most cans one drive can collect, and the distance each is worth
+
+
+def use_nitro(room, player, cans, index):
+    """Cans collected on the drive after a right answer. True if the car moved. Once per question.
+
+    `cans` is what the phone says, so it is capped: a perfect drive is worth a third of an instant answer.
+    """
+    used = room.mode_state.get("nitro", {})
+    if (room.mode != "blitz_racer" or player.finished_at is not None or room.mode_state.get("over")
+            or type(cans) is not int or cans < 1 or used.get(player.id) == index):
+        return False
+    positions = room.mode_state["positions"]
+    at = min(positions.get(player.id, 0) + min(cans, NITRO_CANS) * NITRO_PUSH, FINISH_LINE_DISTANCE)
+    room.mode_state = {**room.mode_state, "positions": {**positions, player.id: at},
+                       "nitro": {**used, player.id: index}}
+    if at == FINISH_LINE_DISTANCE:
+        player.finished_at = datetime.now(timezone.utc).replace(tzinfo=None)
+    return True
+
+
 def race_over_event(room, players, questions_exhausted):
     """The race_over message to broadcast, or None if there's nothing to send.
 

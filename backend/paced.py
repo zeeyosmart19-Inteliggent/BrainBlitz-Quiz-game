@@ -1,4 +1,4 @@
-"""Self-paced play, like Blooket and Gimkit, for the eight game modes with picks and chests.
+"""Self-paced play, like Blooket and Gimkit, for the eight game modes with chests and mini-games.
 
 Classic stays host-paced (everyone sees the same question). In these modes every player has their own
 question: a right answer opens the pick, the pick is made, and the next question arrives straight away
@@ -24,6 +24,9 @@ from scoring import score_answer
 PAUSE_RIGHT = 2.5          # seconds to enjoy the result card before the next question
 PAUSE_WRONG = 2.0
 PICK_SECONDS = 20          # a pick nobody makes is made for them
+PLAY_SECONDS = 90          # the same for a mini-game: long enough to build towers and play the wave
+LAND_SECONDS = 4           # reeling the fish in and showing it off
+BITE_SECONDS = 3.2         # the line flies, the float bobs, a fish bites, and then the question comes
 
 tracks = defaultdict(dict)  # room_id -> {player_id: {"phase", "qid", "index", "started", "limit", "timer"}}
 
@@ -87,11 +90,19 @@ async def open_next(room_id, player_id, notify=True):
             board = live.leaderboard_event(room, live.players_of(db, room))
             all_done = all(s.get("done") for s in room.mode_state["m"]["p"].values())
             _track(room_id, player_id, phase="done")
+        elif (ms := modes.before_question(room, player_id))["m"]["p"][player_id]["offer"]:
+            # Something comes before the question: casting a line, or a late player's password
+            room.mode_state = ms
+            db.commit()
+            offer = ms["m"]["p"][player_id]["offer"]
+            event = None
+            shown = {"type": "mode_offer", **modes.public_offer(offer)}
+            _await_pick(room_id, player_id, offer, opening=offer["step"] == "setup" or offer.get("game") == "cast")
         else:
             question, event, board, all_done = questions[index], None, None, False
             limit = question.time_limit_seconds
             track = _track(room_id, player_id, phase="question", qid=question.id, index=index,
-                           started=live.clock(), limit=limit)
+                           started=live.clock(), limit=limit, opening=False)
             track["timer"] = asyncio.create_task(expire(room_id, player_id, question.id, limit))
             shown = live.question_event(question, index, len(questions), limit)
     if event:
@@ -101,6 +112,12 @@ async def open_next(room_id, player_id, notify=True):
             await end_game(room_id)
     elif notify:
         await live.send_to(room_id, player_id, shown)
+
+
+def _await_pick(room_id, player_id, offer, opening=False):
+    """Wait for the player's pick. `opening` means a question follows it rather than the round ending."""
+    track = _track(room_id, player_id, phase="offer", opening=opening)
+    track["timer"] = asyncio.create_task(pick_expire(room_id, player_id, PLAY_SECONDS if offer["step"] == "play" else PICK_SECONDS))
 
 
 def _copy(room):
@@ -143,9 +160,16 @@ async def missed(room_id, player_id):
             modes._sync(room.mode_state, {p.id: p for p in players})
         db.commit()
         correct_index = question.correct_index
+        offer = _progress(room, player_id).get("offer")
+        picks = live.mode_messages(room, [player], with_offers=True)
     await live.send_to(room_id, player_id, {"type": "paced_result", "correct": None, "timeout": True,
                                             "correct_index": correct_index, "points": 0})
-    await finish_step(room_id, player_id, PAUSE_WRONG)
+    for _, event in picks:
+        await live.send_to(room_id, player_id, event)
+    if offer:
+        _await_pick(room_id, player_id, offer)
+    else:
+        await finish_step(room_id, player_id, PAUSE_WRONG)
 
 
 async def submit(websocket, room_id, player_id, chosen):
@@ -165,7 +189,7 @@ async def submit(websocket, room_id, player_id, chosen):
                     or not 0 <= chosen < len(question.answers) or not question.answers[chosen]):
                 return
             points, player.streak = score_answer(question, chosen, elapsed_ms, player.streak)
-            correct = question.type != "poll" and chosen == question.correct_index
+            correct = question.type == "poll" or chosen == question.correct_index     # a poll has no wrong answer
             players = live.players_of(db, room)
             room.mode_state = modes.on_answer(room, player, {p.id: p for p in players}, correct,
                                               min(elapsed_ms / (question.time_limit_seconds * 1000), 1), points)
@@ -173,30 +197,53 @@ async def submit(websocket, room_id, player_id, chosen):
                              chosen_index=chosen, server_elapsed_ms=elapsed_ms, points_awarded=points,
                              answered_at=live.utcnow()))
             db.commit()
-            has_offer = bool(_progress(room, player_id).get("offer"))
+            offer, hook = _progress(room, player_id).get("offer"), _progress(room, player_id).get("hook")
+            nickname = player.nickname
             correct_index, streak = question.correct_index, player.streak
             board = live.leaderboard_event(room, players)
             picks = live.mode_messages(room, [player], with_offers=True)
-        track["phase"] = "offer" if has_offer else "between"
+        track["phase"] = "offer" if offer else "between"
         _cancel(track)
         await live.send(websocket, {"type": "answer_submitted", "accepted": True})
         await live.send(websocket, {"type": "paced_result", "correct": correct, "correct_index": correct_index,
-                                    "points": points, "streak": streak})
+                                    "points": points, "streak": streak,
+                                    **({"fish": hook} if hook and correct else {})})
         for _, event in picks:
             await live.send(websocket, event)
         await live.broadcast(room_id, board, host_only=True)
-        if has_offer:
-            track["timer"] = asyncio.create_task(pick_expire(room_id, player_id))
+        if hook and correct and hook.get("rarity") in ("epic", "legendary", "mythic"):
+            await live.broadcast(room_id, {"type": "mode_feed", "icon": "🐟", "fish": hook,
+                                           "tone": "good" if hook["rarity"] == "epic" else "epic",
+                                           "text": f"{nickname} caught a {hook['rarity']} {hook['name']} ({hook['lbs']} lbs)!"},
+                                 host_only=True)
+        if offer:
+            _await_pick(room_id, player_id, offer)
         else:
-            await finish_step(room_id, player_id, PAUSE_WRONG)
+            await finish_step(room_id, player_id, LAND_SECONDS if hook and correct else PAUSE_WRONG)
 
 
-async def pick_expire(room_id, player_id):
-    await live.sleep(PICK_SECONDS)
+async def pick_expire(room_id, player_id, seconds):
+    await live.sleep(seconds)
     async with live.locks[room_id]:
         track = tracks[room_id].get(player_id)
-        if track and track["phase"] == "offer":
-            await finish_step(room_id, player_id, 0.2)      # settle() makes the pick for them
+        if not track or track["phase"] != "offer":
+            return
+        if not track["opening"]:
+            return await finish_step(room_id, player_id, 0.2)      # settle() makes the pick for them
+        with SessionLocal() as db:
+            room = db.scalar(select(GameRoom).where(GameRoom.id == room_id).with_for_update())
+            player = db.get(Player, player_id)
+            offer = _progress(room, player_id).get("offer")
+            room.mode_state, out = modes.act(room, {player_id: player}, player, modes.default_pick(offer))
+            db.commit()
+        for event in out.me:
+            await live.send_to(room_id, player_id, event)
+        _question_soon(room_id, player_id)
+
+
+def _question_soon(room_id, player_id):
+    track = _track(room_id, player_id, phase="between")
+    track["timer"] = asyncio.create_task(advance(room_id, player_id, BITE_SECONDS))
 
 
 async def after_pick(room_id, player_id):
@@ -207,10 +254,12 @@ async def after_pick(room_id, player_id):
             return
         with SessionLocal() as db:
             room = db.get(GameRoom, room_id)
-            open_still = bool(_progress(room, player_id).get("offer"))
+            offer = _progress(room, player_id).get("offer")
         _cancel(track)
-        if open_still:                                       # a hack has more steps
-            track["timer"] = asyncio.create_task(pick_expire(room_id, player_id))
+        if offer:                                            # a hack has more steps
+            _await_pick(room_id, player_id, offer)
+        elif track["opening"]:
+            _question_soon(room_id, player_id)
         else:
             await finish_step(room_id, player_id, PAUSE_RIGHT)
 
