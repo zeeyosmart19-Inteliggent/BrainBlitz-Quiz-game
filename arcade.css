@@ -57,3 +57,8 @@ body.arcade #mlayer{background:rgba(11,18,32,.35);pointer-events:none}
   body.arcade .pad .shapes{height:38vh}body.arcade .pad.has-text .shapes button{flex-direction:row;padding:4px 10px}
 }
 @media (prefers-reduced-motion:reduce){#arena .ar-big.pop,.ar-fish,.ar-dish.no{animation:none}}
+
+.ar-sound{position:absolute;z-index:3;right:104px;top:max(14px,calc(env(safe-area-inset-top) + 14px));width:38px;height:38px;border:3px solid #1B1033;border-radius:50%;background:#fff;font-size:1.1rem;line-height:1;cursor:pointer;box-shadow:0 3px 0 #1B1033}
+body.arcade #arena .ar-sound{pointer-events:auto}
+body.arcade-play .pad-top{pointer-events:none}body.arcade-play .pad-top .btn{pointer-events:auto}
+.ar-fish canvas{display:none}

@@ -152,6 +152,32 @@
     if (clock && clock.t >= clock.secs){ const end = clock.end; A.stopClock(); end(); }
   }
 
+  /* ----- sound: tiny synthesised effects, no files; a speaker button mutes them ----- */
+  let ac = null, muted = false;
+  try { muted = localStorage.getItem('bb-mute') === '1'; } catch (e) {}
+  function tone(f, d, type = 'square', slide = 0, vol = .12, delay = 0){
+    if (muted) return;
+    try {
+      ac ||= new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume();
+      const t = ac.currentTime + delay, o = ac.createOscillator(), v = ac.createGain();
+      o.type = type; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, f + slide), t + d);
+      v.gain.setValueAtTime(vol, t); v.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(v).connect(ac.destination); o.start(t); o.stop(t + d + .02);
+    } catch (e) {}
+  }
+  const SFX = {
+    coin: () => { tone(988, .08, 'square'); tone(1319, .16, 'square', 0, .1, .07); }, hit: () => tone(180, .14, 'sawtooth', -120, .16),
+    boom: () => { tone(110, .35, 'sawtooth', -80, .2); tone(60, .4, 'square', -30, .16); }, pop: () => tone(520, .09, 'sine', 400, .14),
+    shoot: () => tone(900, .09, 'square', -700, .09), whoosh: () => tone(300, .25, 'sawtooth', 700, .06), miss: () => tone(200, .18, 'triangle', -100, .12),
+    good: () => { tone(523, .09, 'triangle'); tone(659, .09, 'triangle', 0, .12, .08); tone(784, .18, 'triangle', 0, .12, .16); },
+    perfect: () => { tone(659, .08, 'square'); tone(880, .08, 'square', 0, .1, .07); tone(1175, .22, 'square', 0, .1, .14); },
+    bad: () => { tone(220, .15, 'sawtooth', -60, .14); tone(160, .25, 'sawtooth', -60, .14, .12); }, bell: () => { tone(1568, .3, 'sine', 0, .14); tone(2093, .4, 'sine', 0, .08, .05); },
+    tick: () => tone(700, .04, 'square', 0, .06), nitro: () => { tone(200, .5, 'sawtooth', 900, .1); }, step: () => tone(140 + Math.random() * 40, .05, 'triangle', 0, .05),
+  };
+  A.sfx = (name, buzz = 0) => { SFX[name]?.(); if (buzz && navigator.vibrate && !muted && !calm.matches) navigator.vibrate(buzz); };
+  const sound = el('button', 'ar-sound', muted ? '🔇' : '🔊'); sound.type = 'button'; sound.setAttribute('aria-label', 'Sound on or off');
+  sound.addEventListener('click', () => { muted = !muted; sound.textContent = muted ? '🔇' : '🔊'; try { localStorage.setItem('bb-mute', muted ? '1' : '0'); } catch (e) {} if (!muted) SFX.pop(); });
+  layer.append(sound);
+
   /* ----- one pointer, and the arrow keys / space for laptops ----- */
   const at = e => { const r = layer.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   canvas.addEventListener('pointerdown', e => { if (playing){ canvas.setPointerCapture?.(e.pointerId); scene?.down?.(...at(e)); } });
@@ -160,13 +186,13 @@
   const keys = A.keys = {};
   addEventListener('keydown', e => {
     if (!playing || e.target.closest?.('input')) return;
-    const key = {ArrowLeft: 'left', a: 'left', ArrowRight: 'right', d: 'right', ' ': 'space'}[e.key];
+    const key = {ArrowLeft: 'left', a: 'left', ArrowRight: 'right', d: 'right', ArrowUp: 'up', w: 'up', ArrowDown: 'down', s: 'down', ' ': 'space'}[e.key];
     if (key === 'space' && e.target.closest?.('button')) return;
     if (key){ e.preventDefault(); if (!keys[key]) scene?.key?.(key, true); keys[key] = true; }
     else if (/^[1-9]$/.test(e.key)) ui.querySelectorAll('button')[+e.key - 1]?.click();
   });
   addEventListener('keyup', e => {
-    const key = {ArrowLeft: 'left', a: 'left', ArrowRight: 'right', d: 'right', ' ': 'space'}[e.key];
+    const key = {ArrowLeft: 'left', a: 'left', ArrowRight: 'right', d: 'right', ArrowUp: 'up', w: 'up', ArrowDown: 'down', s: 'down', ' ': 'space'}[e.key];
     if (key){ keys[key] = false; if (playing) scene?.key?.(key, false); }
   });
 })();
