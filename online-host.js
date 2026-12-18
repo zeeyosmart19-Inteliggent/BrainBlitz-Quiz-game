@@ -180,8 +180,8 @@
 #mfeed li svg{flex:none}
 #mfeed[data-mode=crypto_crunch] li,#mbar[data-mode=crypto_crunch]{background:#020A03;color:#39FF14;border:1px solid #39FF14;border-radius:6px;font-family:ui-monospace,"SF Mono",Menlo,monospace;box-shadow:0 0 14px rgba(57,255,20,.4);text-shadow:0 0 6px rgba(57,255,20,.6)}
 #mfeed[data-mode=crypto_crunch] li::before{content:">";opacity:.7}
-#mfeed[data-mode=crypto_crunch] li.epic{color:#00E5FF;border-color:#00E5FF;box-shadow:0 0 22px rgba(0,229,255,.6);text-shadow:0 0 8px rgba(0,229,255,.7)}
-#mfeed[data-mode=crypto_crunch] li.bad{color:#FF3B3B;border-color:#FF3B3B;background:#120303;box-shadow:0 0 14px rgba(255,59,59,.4)}
+#mfeed[data-mode=crypto_crunch] li.epic{color:#B6FFA6;border-color:#B6FFA6;box-shadow:0 0 22px rgba(182,255,166,.6);text-shadow:0 0 8px rgba(182,255,166,.7)}
+#mfeed[data-mode=crypto_crunch] li.bad{color:#39FF14;border-color:#39FF14;background:#020A03;box-shadow:0 0 14px rgba(57,255,20,.4)}
 @keyframes feedIn{from{opacity:0;translate:-40px 0;scale:.9}}`}));
   const mbar = el('div', {id:'mbar', role:'status'}), mfeed = el('ul', {id:'mfeed', ariaLive:'polite'});
   document.body.append(mbar, mfeed);
@@ -340,7 +340,7 @@
     $('pause').hidden = $('skip').hidden = true;
     $('ranksText').replaceChildren(...after.slice(0, 5).map(p => el('li', {textContent: `${p.name}, ${p.score} ${boardUnit || 'points'}`})));
     $('mine-rank').textContent = `${after.length} players`;
-    $('boardTitle').textContent = pacedGame ? '🏁 Live leaderboard' : last ? '🏆 Final Top 5' : 'Top 5';
+    $('boardTitle').textContent = pacedGame ? (gameMode === 'crypto_crunch' ? '> TOP HACKERS' : '🏁 Live leaderboard') : last ? '🏆 Final Top 5' : 'Top 5';
     $('next').textContent = last ? 'See final results' : 'Next question';
     if (!pacedGame) setTimeout(() => $('boardTitle').focus());
   };

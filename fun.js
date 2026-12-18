@@ -3,6 +3,8 @@
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (calm) return;
   const COLOURS = ['#7C3AED', '#A3E635', '#FACC15', '#DC2626', '#2563EB', '#DB2777', '#2DD4BF', '#F97316'];
+  const hacking = () => document.body.dataset.mode === 'crypto_crunch';
+  const tint = () => hacking() ? pick(['#39FF14', '#0B6B2B', '#B6FFA6']) : pick(COLOURS);
   const pick = list => list[Math.floor(Math.random() * list.length)];
   const rand = (a, b) => a + Math.random() * (b - a);
 
@@ -55,7 +57,7 @@
     if (!e.target.closest('.btn, .chip, .set, .qcard, .swatch, button.card, .card.tile')) return;
     for (let i = 0; i < 10; i++) {
       const s = document.createElement('i'); s.className = 'fx-spark';
-      s.style.cssText = `left:${e.clientX}px;top:${e.clientY}px;background:${pick(COLOURS)}`;
+      s.style.cssText = `left:${e.clientX}px;top:${e.clientY}px;background:${tint()}`;
       document.body.append(s);
       const a = rand(0, Math.PI * 2), d = rand(30, 80);
       s.animate([{transform: 'translate(-50%,-50%) scale(1) rotate(0)', opacity: 1},
@@ -82,7 +84,7 @@
     const box = document.createElement('div'); box.className = 'fx-confetti'; box.setAttribute('aria-hidden', 'true');
     for (let i = 0; i < n; i++) {
       const p = document.createElement('i');
-      p.style.cssText = `left:${rand(0, 100)}%;background:${pick(COLOURS)};--x:${rand(-120, 120)}px;--rot:${rand(200, 900)}deg;--t:${rand(1.8, 3.4)}s;animation-delay:${rand(0, .6)}s`;
+      p.style.cssText = `left:${rand(0, 100)}%;background:${tint()};--x:${rand(-120, 120)}px;--rot:${rand(200, 900)}deg;--t:${rand(1.8, 3.4)}s;animation-delay:${rand(0, .6)}s`;
       box.append(p);
     }
     document.body.append(box); setTimeout(() => box.remove(), 4500);

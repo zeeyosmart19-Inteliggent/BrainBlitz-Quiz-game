@@ -107,9 +107,82 @@ def test_crypto_hack_needs_the_right_password_and_a_shield_blocks_it():
     out = guess(next(w for w in labels if w != "pizza7"))
     assert out.me[0]["title"] == "ACCESS DENIED" and (ann.score, ben.score) == (0, 200)
     out = guess("pizza7", shield=1)
-    assert out.me[0]["title"] == "Blocked!" and r.mode_state["m"]["p"]["b"]["shield"] == 0 and ben.score == 200
+    assert out.me[0]["title"] == "BLOCKED" and r.mode_state["m"]["p"]["b"]["shield"] == 0 and ben.score == 200
     out = guess("pizza7")
     assert (ann.score, ben.score) == (60, 140) and "HACKED" in out.me[0]["title"]
+
+
+def guess_offer(words, tries):
+    return {"step": "hack_guess", "title": "", "sub": "", "options": [{"label": w} for w in words],
+            "hidden": {"target": "b", "words": words, "tries": tries}}
+
+
+def test_a_hack_gives_two_tries_and_three_misses_get_you_traced():
+    r = room("crypto_crunch")
+    ann, ben = seat(r, "a", "Ann"), seat(r, "b", "Ben")
+    ps = table(ann, ben)
+    set_password(r, ps, ann, "x_a")
+    set_password(r, ps, ben, "pizza7")
+    me, target = r.mode_state["m"]["p"]["a"], r.mode_state["m"]["p"]["b"]
+    target["v"] = 100
+    me["v"] = 80
+    me["offer"] = guess_offer(["wrong1", "wrong2", "pizza7"], 2)
+    r.mode_state, out = modes.act(r, ps, ann, 0)                       # first miss: crossed out, one try left
+    me = r.mode_state["m"]["p"]["a"]
+    assert me["trace"] == 1 and me["offer"]["hidden"]["tries"] == 1
+    assert [o["label"] for o in out.me[-1]["options"]] == ["wrong2", "pizza7"]
+    r.mode_state, out = modes.act(r, ps, ann, 0)                       # second miss: over, TRACE 2
+    me = r.mode_state["m"]["p"]["a"]
+    assert me["trace"] == 2 and me["offer"] is None and out.me[0]["title"] == "ACCESS DENIED"
+    me["offer"] = guess_offer(["wrong1", "pizza7"], 1)                 # the third miss in a row: traced and fined
+    r.mode_state, out = modes.act(r, ps, ann, 0)
+    me = r.mode_state["m"]["p"]["a"]
+    assert me["trace"] == 0 and me["v"] == 60 and out.me[0]["title"].startswith("TRACED")
+    me["offer"] = guess_offer(["wrong1", "pizza7"], 2)                 # a success clears the heat
+    me["trace"] = 2
+    r.mode_state, _ = modes.act(r, ps, ann, 1)
+    assert r.mode_state["m"]["p"]["a"]["trace"] == 0 and r.mode_state["m"]["p"]["a"]["v"] == 60 + 30
+
+
+def test_multiplier_and_fixed_chests():
+    for mode in ("crypto_crunch", "gold_rush"):
+        r = room(mode)
+        ann = seat(r, "a", "Ann")
+        ps = table(ann)
+        results = {}
+        for kind, amount, wallet in (("fixed", 50, 10), ("x2", 0, 100), ("x3", 0, 100), ("x3", 0, 0), ("x3", 0, 900)):
+            st = r.mode_state["m"]["p"]["a"]
+            st["v"], st["offer"] = wallet, {"step": "chest", "title": "", "sub": "", "options": [{}] * 3,
+                                            "hidden": {"rolls": [{"kind": kind, "amount": amount, "pct": 20}] * 3}}
+            r.mode_state, out = modes.act(r, ps, ann, 0)
+            results[(kind, wallet)] = (r.mode_state["m"]["p"]["a"]["v"], out.me[0]["title"])
+        assert results[("fixed", 10)][0] == 60
+        assert results[("x2", 100)][0] == 200 and results[("x2", 100)][1].startswith("DOUBLE")
+        assert results[("x3", 100)][0] == 300 and results[("x3", 100)][1].startswith("TRIPLE")
+        assert results[("x3", 0)][0] == 80                                  # an empty wallet still gets a prize
+        assert results[("x3", 900)][0] == 900 + 1000                        # capped at +1000
+
+
+def test_every_chest_roll_is_a_known_kind():
+    for mode in ("crypto_crunch", "gold_rush"):
+        kinds = {modes._roll(mode, random.Random(i))["kind"] for i in range(600)}
+        assert {"fixed", "x2", "x3"} <= kinds and "coin" in kinds
+
+
+def test_firewalls_stack_and_mining_rigs_pay_every_round():
+    r = room("crypto_crunch")
+    ann = seat(r, "a", "Ann")
+    ps = table(ann)
+    st = r.mode_state["m"]["p"]["a"]
+    for kind in ("shield", "shield", "shield", "rig", "rig"):
+        st["offer"] = {"step": "chest", "title": "", "sub": "", "options": [{}] * 3,
+                       "hidden": {"rolls": [{"kind": kind, "amount": 0, "pct": 20}] * 3}}
+        r.mode_state, _ = modes.act(r, ps, ann, 0)
+        st = r.mode_state["m"]["p"]["a"]
+    assert st["shield"] == 2 and st["rigs"] == 2                       # firewalls stop at 2
+    r.mode_state, to_players, _ = modes.settle(r, ps, 1)
+    assert r.mode_state["m"]["p"]["a"]["v"] == 20 and to_players[0][1]["title"] == "RIGS +20"
+    assert "▣x2" in modes.hud(r, ann)["line"] and "⚙x2" in modes.hud(r, ann)["line"]
 
 
 def test_hackers_never_see_the_password_before_they_pick_a_target():

@@ -115,7 +115,7 @@
 #mtoast.on{display:block;animation:mIn .35s var(--spring)}#mtoast.bad{background:#FEE2E2;color:#7F1D1D}
 
 /* ---- per-mode themes: #mlayer / #mhud / #mtoast carry data-mode ---- */
-[data-mode=crypto_crunch]{--hk:#39FF14;--hk2:#00E5FF;--hkd:#0B3D0B;font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+[data-mode=crypto_crunch]{--hk:#39FF14;--hk2:#B6FFA6;--hkd:#0B3D0B;font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
 #mlayer[data-mode=crypto_crunch]{background:repeating-linear-gradient(0deg,rgba(57,255,20,.05) 0 1px,transparent 1px 3px),radial-gradient(700px 420px at 50% 0,rgba(57,255,20,.18),transparent 70%),#020A03;color:var(--hk);text-shadow:0 0 8px rgba(57,255,20,.55)}
 #mlayer[data-mode=crypto_crunch] h2{font:700 clamp(1.3rem,6vw,1.9rem)/1.2 ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:.04em;text-transform:uppercase}
 #mlayer[data-mode=crypto_crunch] h2::after{content:"█";margin-left:.25em;animation:hkBlink 1s steps(1) infinite}
@@ -129,21 +129,21 @@
 #mlayer[data-mode=crypto_crunch] .mopt:active{background:var(--hk);color:#020A03;text-shadow:none;transform:none;box-shadow:0 0 28px var(--hk)}
 #mlayer[data-mode=crypto_crunch] .mopt b{font:700 1.15rem ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:.03em;word-break:break-all}
 #mlayer[data-mode=crypto_crunch] .mopt small{color:#7CFF6B;font-size:.8rem;opacity:.85}
-#mlayer[data-mode=crypto_crunch] .mopt .mi{font-size:1.9rem;animation:none;filter:hue-rotate(60deg) saturate(2)}
+#mlayer[data-mode=crypto_crunch] .mopt .mi{font-size:1.9rem;animation:none}
 #mlayer[data-mode=crypto_crunch] .mres{border-radius:8px;padding:0 0 22px;gap:10px;background:#020A03;border:1px solid var(--c,var(--hk));box-shadow:0 0 30px var(--g);overflow:hidden;animation:hkBoot .5s steps(6)}
 @keyframes hkBoot{from{opacity:0;clip-path:inset(0 0 100% 0)}}
 #mlayer[data-mode=crypto_crunch] .mres::before{content:"root@brainblitz:~# ./result";justify-self:stretch;text-align:left;padding:7px 12px;font-size:.78rem;background:var(--c,var(--hk));color:#020A03;text-shadow:none;font-weight:700}
 #mlayer[data-mode=crypto_crunch] .mres.good{--c:#39FF14;--g:rgba(57,255,20,.4)}
-#mlayer[data-mode=crypto_crunch] .mres.bad{--c:#FF3B3B;--g:rgba(255,59,59,.45);color:#FF3B3B;text-shadow:0 0 8px rgba(255,59,59,.6)}
-#mlayer[data-mode=crypto_crunch] .mres.epic{--c:#00E5FF;--g:rgba(0,229,255,.55);color:#00E5FF;text-shadow:0 0 10px rgba(0,229,255,.7)}
+#mlayer[data-mode=crypto_crunch] .mres.bad{--c:#39FF14;--g:rgba(57,255,20,.2);color:#39FF14;border-style:dashed;text-shadow:0 0 8px rgba(57,255,20,.6)}
+#mlayer[data-mode=crypto_crunch] .mres.epic{--c:#B6FFA6;--g:rgba(182,255,166,.55);color:#B6FFA6;text-shadow:0 0 10px rgba(182,255,166,.7)}
 #mlayer[data-mode=crypto_crunch] .mres h2{font-size:1.6rem}#mlayer[data-mode=crypto_crunch] .mres h2::after{content:""}
 #mlayer[data-mode=crypto_crunch] .mres p{color:inherit;font-weight:500;padding:0 14px}
 #mlayer[data-mode=crypto_crunch] .mres.bad h2,#mlayer[data-mode=crypto_crunch] .mres.epic h2{animation:hkGlitch .9s steps(2) 2}
-@keyframes hkGlitch{0%{text-shadow:3px 0 #f0f,-3px 0 #0ff;translate:2px 0}50%{text-shadow:-3px 0 #f0f,3px 0 #0ff;translate:-2px 0}100%{text-shadow:none;translate:0}}
+@keyframes hkGlitch{0%{text-shadow:3px 0 #39FF14,-3px 0 #0B6B2B;translate:2px 0}50%{text-shadow:-3px 0 #39FF14,3px 0 #0B6B2B;translate:-2px 0}100%{text-shadow:none;translate:0}}
 #mlayer[data-mode=crypto_crunch] .mtap{color:#7CFF6B}#mlayer[data-mode=crypto_crunch] .mtap::before{content:"> "}
 #mhud[data-mode=crypto_crunch]{background:#020A03;color:var(--hk);border:1px solid var(--hk);border-radius:6px;font:700 .9rem ui-monospace,"SF Mono",Menlo,monospace;box-shadow:0 0 14px rgba(57,255,20,.45);text-shadow:0 0 6px rgba(57,255,20,.6)}
 #mtoast[data-mode=crypto_crunch]{background:#020A03;color:var(--hk);border:1px solid var(--hk);border-radius:6px;font-family:ui-monospace,"SF Mono",Menlo,monospace;box-shadow:0 0 16px rgba(57,255,20,.4)}
-#mtoast[data-mode=crypto_crunch].bad{color:#FF3B3B;border-color:#FF3B3B;background:#120303;box-shadow:0 0 16px rgba(255,59,59,.45)}
+#mtoast[data-mode=crypto_crunch].bad{color:#39FF14;border-style:dashed;border-color:#39FF14;background:#020A03;box-shadow:0 0 16px rgba(57,255,20,.45)}
 @media (prefers-reduced-motion:reduce){#mlayer[data-mode=crypto_crunch] *{animation:none!important}}
 `}));
   const mhud = Object.assign(document.createElement('div'), {id: 'mhud', hidden: true});
@@ -208,7 +208,17 @@
     clearTimeout(resultTimer); resultTimer = setTimeout(close, 4500);
   }
 
+  // Crypto Crunch: a short "jacking in" sequence before the first question
+  function boot(){
+    const box = Object.assign(document.createElement('pre'), {id: 'boot'});
+    box.style.cssText = 'position:fixed;inset:0;z-index:700;margin:0;padding:22vh 8vw;background:#020A03;color:#39FF14;font:700 1.05rem/1.9 ui-monospace,Menlo,monospace;text-shadow:0 0 8px rgba(57,255,20,.6);white-space:pre-wrap;pointer-events:none';
+    document.body.append(box);
+    const lines = ['> ssh root@mainframe', '> bypassing firewall ........ OK', '> mounting wallet ........... OK', '> cracking ice .............. OK', '> ACCESS GRANTED', '> hack the planet_'];
+    lines.forEach((line, i) => setTimeout(() => { box.textContent += line + '\n'; }, i * 230));
+    setTimeout(() => box.remove(), lines.length * 230 + 350);
+  }
   function question(event){
+    if (event.index === 0 && document.body.dataset.mode === 'crypto_crunch' && !document.getElementById('boot') && !question.booted){ question.booted = true; boot(); }
     chosen = null; verdict = '';
     layerOff(); mtoast.classList.remove('on');
     openPad();
@@ -375,7 +385,7 @@
   const panel = $('waiting'), title = panel.querySelector('h2'), prompt = panel.querySelector('p');
   $('myName').after(Object.assign(document.createElement('div'), {id: 'phoneResult', hidden: true}));
   const quit = () => {
-    leaveSeat(); wear(null); endcard.classList.remove('on');
+    leaveSeat(); wear(null); endcard.classList.remove('on'); question.booted = false;
     $('phoneResult').hidden = true;
     title.textContent = 'You’re in! 🎉';
     prompt.textContent = 'See your name on the screen?';

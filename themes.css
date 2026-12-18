@@ -44,3 +44,49 @@ body[data-mode] #mhud{background:var(--t-card);color:var(--t-card-fg);border:var
 body[data-mode] #mtoast{background:var(--t-card);color:var(--t-card-fg);border:var(--t-border);border-radius:var(--t-r)}
 body[data-mode] #arc{stroke:var(--t-accent)}
 body[data-mode] .stage:not(#race) :is(#secs,#answered,#total){color:var(--t-accent)}
+
+/* ===== Crypto Crunch: ONE colour only, phosphor green on black. Everything else is a shade of it. ===== */
+html:has(body[data-mode=crypto_crunch]){background:#020A03}
+body[data-mode=crypto_crunch]{background:#020A03!important;color:#39FF14;font-family:var(--t-font)}
+body[data-mode=crypto_crunch] .fx-bar,body[data-mode=crypto_crunch] .blob{display:none}
+body[data-mode=crypto_crunch] img,body[data-mode=crypto_crunch] #mlayer .big,body[data-mode=crypto_crunch] #mlayer .mi,body[data-mode=crypto_crunch] #mfeed li>span,body[data-mode=crypto_crunch] .medal{filter:grayscale(1) sepia(1) hue-rotate(72deg) saturate(6) brightness(.95)}
+/* the screens let the code rain show through */
+body[data-mode=crypto_crunch] .pad{background:#020A03}
+body[data-mode=crypto_crunch] .stage:not(#race){background:transparent}
+body[data-mode=crypto_crunch] #hostbar{background:#031208;border-bottom:1px solid #39FF14}
+body[data-mode=crypto_crunch] #hostbar *{color:#39FF14}
+body[data-mode=crypto_crunch] #hostbar .btn{color:#020A03}
+body[data-mode=crypto_crunch] .pad::before{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(57,255,20,.05) 0 1px,transparent 1px 3px)}
+/* answers are terminal lines: [A] [B] [C] [D] */
+body[data-mode=crypto_crunch] .shapes button,body[data-mode=crypto_crunch] .tile{background:rgba(2,20,4,.88);color:#39FF14;border:1px solid #39FF14;border-radius:4px;box-shadow:inset 0 0 18px rgba(57,255,20,.1),0 0 12px rgba(57,255,20,.2);font-family:ui-monospace,"SF Mono",Menlo,monospace;text-shadow:0 0 8px rgba(57,255,20,.6)}
+body[data-mode=crypto_crunch] .shapes button i,body[data-mode=crypto_crunch] .tile .shape{display:none}
+body[data-mode=crypto_crunch] .shapes button::before{font:700 clamp(1.8rem,9vw,3rem) ui-monospace,Menlo,monospace;opacity:.75}
+body[data-mode=crypto_crunch] .shapes button:nth-child(1)::before{content:"[A]"}
+body[data-mode=crypto_crunch] .shapes button:nth-child(2)::before{content:"[B]"}
+body[data-mode=crypto_crunch] .shapes button:nth-child(3)::before{content:"[C]"}
+body[data-mode=crypto_crunch] .shapes button:nth-child(4)::before{content:"[D]"}
+body[data-mode=crypto_crunch] .tile::before{font:700 1.6rem ui-monospace,Menlo,monospace;opacity:.75;flex:none}
+body[data-mode=crypto_crunch] .tile[data-i="0"]::before{content:"[A]"}
+body[data-mode=crypto_crunch] .tile[data-i="1"]::before{content:"[B]"}
+body[data-mode=crypto_crunch] .tile[data-i="2"]::before{content:"[C]"}
+body[data-mode=crypto_crunch] .tile[data-i="3"]::before{content:"[D]"}
+body[data-mode=crypto_crunch] .shapes button:hover{background:rgba(57,255,20,.16);filter:none}
+body[data-mode=crypto_crunch] .shapes button.chosen{outline:2px solid #39FF14;outline-offset:3px;background:rgba(57,255,20,.2)}
+body[data-mode=crypto_crunch] .shapes button.correct,body[data-mode=crypto_crunch] .tile.right{background:#39FF14;color:#020A03;text-shadow:none;outline:0;box-shadow:0 0 36px #39FF14}
+body[data-mode=crypto_crunch] .shapes button.dim{opacity:.22}
+body[data-mode=crypto_crunch] .pad.is-right::after{background:radial-gradient(circle,rgba(57,255,20,.45),transparent 70%)}
+body[data-mode=crypto_crunch] .pad.is-wrong::after{background:repeating-linear-gradient(0deg,rgba(57,255,20,.4) 0 2px,transparent 2px 6px)}
+/* timer: a block bar, not a rainbow */
+body[data-mode=crypto_crunch] .ptime{height:26px;border:1px solid #39FF14;border-radius:3px;background:#031208;box-shadow:none}
+body[data-mode=crypto_crunch] .ptime i{border-radius:0;background:repeating-linear-gradient(90deg,#39FF14 0 9px,transparent 9px 12px);box-shadow:0 0 12px rgba(57,255,20,.6)}
+body[data-mode=crypto_crunch] .ptime b{inset:0;margin:auto;width:max-content;height:max-content;padding:0 8px;background:#020A03;color:#39FF14;text-shadow:none;border:1px solid #39FF14;font-family:ui-monospace,Menlo,monospace}
+body[data-mode=crypto_crunch] .ptime.low i{animation:hkBlink .5s steps(1) infinite}
+body[data-mode=crypto_crunch] .sent{background:#020A03;color:#39FF14;border:1px solid #39FF14;border-radius:4px;font-family:ui-monospace,Menlo,monospace;box-shadow:0 0 22px rgba(57,255,20,.45);text-shadow:0 0 8px rgba(57,255,20,.6)}
+body[data-mode=crypto_crunch] .sent::before{content:"> "}
+/* buttons */
+body[data-mode=crypto_crunch] .btn.white,body[data-mode=crypto_crunch] .pad-top .btn{background:transparent;color:#39FF14;border:1px solid #39FF14;box-shadow:none;border-radius:4px;font-family:ui-monospace,Menlo,monospace;text-shadow:0 0 6px rgba(57,255,20,.6)}
+body[data-mode=crypto_crunch] .btn.lime,body[data-mode=crypto_crunch] #hostbar .btn{background:#39FF14;color:#020A03;box-shadow:0 0 18px rgba(57,255,20,.5);border-radius:4px;font-family:ui-monospace,Menlo,monospace}
+body[data-mode=crypto_crunch] #endcard{background:radial-gradient(600px 420px at 50% 0,rgba(57,255,20,.2),transparent 70%),#020A03;color:#39FF14;font-family:ui-monospace,Menlo,monospace}
+body[data-mode=crypto_crunch] #endcard .coins{background:#020A03;color:#39FF14;border:1px solid #39FF14;border-radius:4px;box-shadow:0 0 24px rgba(57,255,20,.5)}
+body[data-mode=crypto_crunch] #endcard h2{color:#39FF14;text-shadow:0 0 10px rgba(57,255,20,.7)}
+body[data-mode=crypto_crunch] .counter,body[data-mode=crypto_crunch] .counter b{color:#39FF14}

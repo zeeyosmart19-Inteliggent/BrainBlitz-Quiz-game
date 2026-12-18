@@ -15,7 +15,7 @@ from copy import deepcopy
 
 # id: (name, unit shown next to scores, icon)
 MODES = {
-    "crypto_crunch": ("Crypto Crunch", "crypto", "🪙"),
+    "crypto_crunch": ("Crypto Crunch", "crypto", "₿"),
     "fishy_blob": ("Fishy Blob", "lbs", "🎣"),
     "gold_rush": ("Gold Rush", "gold", "🏴‍☠️"),
     "tower_defense": ("Tower Defense", "defense", "🏰"),
@@ -137,7 +137,7 @@ def start_state(mode):
 def _pstate(mode, ms, rng):
     p = {"v": 0, "offer": None, "out": False, "qi": 0, "done": False}   # qi: questions finished (self-paced play)
     if mode == "crypto_crunch":
-        p.update(password=None, shield=0)
+        p.update(password=None, shield=0, trace=0, rigs=0)
     elif mode == "fishy_blob":
         p.update(catches=0, best=None)
     elif mode == "gold_rush":
@@ -206,8 +206,13 @@ def hud(room, player):
     name, unit, icon = MODES[room.mode]
     bits = [f"{icon} {int(st['v']):,} {unit}"]
     mode = room.mode
-    if mode == "crypto_crunch" and st["shield"]:
-        bits.append("🛡️")
+    if mode == "crypto_crunch":
+        if st["shield"]:
+            bits.append(f"▣x{st['shield']}")
+        if st["rigs"]:
+            bits.append(f"⚙x{st['rigs']}")
+        if st["trace"]:
+            bits.append("TRACE " + "▮" * st["trace"] + "▯" * (3 - st["trace"]))
     if mode == "tower_defense":
         bits = [f"🏰 {st['power']} power", _hearts(st["hearts"])]
     if mode == "last_blob":
@@ -349,11 +354,13 @@ def on_miss(room, players, missed_ids):
 def _roll(mode, rng):
     """What is hiding in a chest. Rolled when the offer is made, shown only when it is opened."""
     if mode == "crypto_crunch":
-        table = [("coin", 45), ("jackpot", 10), ("hack", 20), ("glitch", 10), ("shield", 10), ("empty", 5)]
+        table = [("coin", 20), ("fixed", 14), ("x2", 8), ("x3", 3), ("jackpot", 6), ("hack", 16), ("glitch", 7),
+                 ("shield", 8), ("rig", 10), ("empty", 4)]
     else:
-        table = [("coin", 40), ("jackpot", 10), ("steal", 20), ("bandit", 10), ("swap", 10), ("double", 10)]
+        table = [("coin", 22), ("fixed", 12), ("x2", 6), ("x3", 2), ("jackpot", 8), ("steal", 16), ("bandit", 9),
+                 ("swap", 8), ("double", 8)]
     kind = rng.choices([k for k, _ in table], [w for _, w in table])[0]
-    amount = {"coin": rng.randint(15, 40), "jackpot": rng.randint(60, 100)}.get(kind, 0)
+    amount = {"coin": rng.randint(15, 40), "jackpot": rng.randint(60, 100), "fixed": rng.choice([30, 50, 75])}.get(kind, 0)
     return {"kind": kind, "amount": amount, "pct": rng.randint(20, 30)}
 
 
@@ -420,30 +427,48 @@ def act(room, players, player, choice, rng=random):
         words.append(others[target_id]["password"])
         rng.shuffle(words)
         st["offer"] = {"step": "hack_guess", "title": f"> CRACKING {target.nickname}…",
-                       "sub": f"Which one is {target.nickname}'s password? One try.",
-                       "options": [{"icon": "💻", "label": w, "sub": "Try this one"} for w in words],
-                       "hidden": {"target": target_id, "words": words}}
+                       "sub": f"Which one is {target.nickname}'s password? 2 tries. A miss raises your TRACE.",
+                       "options": [{"icon": "⌨", "label": w, "sub": "Try this one"} for w in words],
+                       "hidden": {"target": target_id, "words": words, "tries": 2}}
     elif step == "hack_guess":
         target_id = hidden["target"]
         target, tst = players[target_id], ms["m"]["p"][target_id]
         if hidden["words"][choice] != tst["password"]:
-            _result(out, "ACCESS DENIED", f"Wrong password. {target.nickname} never knew.", "🚫", "bad")
-            _feed(out, f"{me} failed to hack {target.nickname}", "🚫", "bad")
+            st["trace"] += 1
+            if st["trace"] >= 3:                       # three misses and the target's network traces you
+                st["trace"] = 0
+                fine = min(int(st["v"]), max(15, round(st["v"] * .25)))
+                st["v"] -= fine
+                _result(out, f"TRACED! -{fine}" if fine else "TRACED!", f"{target.nickname}'s network found you. Fined {fine} crypto." if fine
+                        else f"{target.nickname}'s network found you, but you had nothing to fine.", "◉", "bad")
+                _feed(out, f"{me} was TRACED while hacking {target.nickname}!", "◉", "bad")
+            elif hidden["tries"] > 1:                  # one more go, with that wrong password crossed out
+                words = [w for i, w in enumerate(hidden["words"]) if i != choice]
+                st["offer"] = {"step": "hack_guess", "title": f"> RETRY {target.nickname}",
+                               "sub": f"ACCESS DENIED. 1 try left. TRACE {st['trace']}/3.",
+                               "options": [{"icon": "⌨", "label": w, "sub": "Try this one"} for w in words],
+                               "hidden": {"target": target_id, "words": words, "tries": hidden["tries"] - 1}}
+                _result(out, "ACCESS DENIED", f"TRACE {st['trace']}/3. One try left.", "✖", "bad", quiet=True)
+            else:
+                _result(out, "ACCESS DENIED", f"Wrong password. TRACE {st['trace']}/3.", "✖", "bad")
+                _feed(out, f"{me} failed to hack {target.nickname}", "✖", "bad")
         elif tst["shield"]:
-            tst["shield"] = 0
-            _result(out, "Blocked!", f"{target.nickname} had a firewall. It's gone now.", "🛡️", "bad")
-            out.tell(target_id, {"type": "mode_result", "title": "Hack blocked! 🛡️", "icon": "🛡️", "tone": "good",
-                                 "text": f"Your firewall stopped {me}.", "quiet": True})
-            _feed(out, f"{target.nickname}'s firewall blocked {me}", "🛡️", "bad")
+            tst["shield"] -= 1
+            st["trace"] = 0
+            _result(out, "BLOCKED", f"{target.nickname}'s firewall held ({tst['shield']} left).", "▣", "bad")
+            out.tell(target_id, {"type": "mode_result", "title": "INTRUSION BLOCKED", "icon": "▣", "tone": "good",
+                                 "text": f"Your firewall stopped {me}. {tst['shield']} left.", "quiet": True})
+            _feed(out, f"{target.nickname}'s firewall blocked {me}", "▣", "bad")
         else:
+            st["trace"] = 0
             loot = max(10, round(tst["v"] * .3)) if tst["v"] > 0 else 0
             loot = min(loot, int(tst["v"]))
             tst["v"] -= loot
             st["v"] += loot
-            _result(out, f"HACKED! +{loot}", f"You stole {loot} crypto from {target.nickname}.", "💻", "epic")
-            out.tell(target_id, {"type": "mode_result", "title": "You were hacked! 😱", "icon": "💻", "tone": "bad",
-                                 "text": f"{me} stole {loot} crypto.", "quiet": True})
-            _feed(out, f"{me} hacked {target.nickname} for {loot} crypto!", "💻", "epic")
+            _result(out, f"HACKED! +{loot}", f"You drained {loot} crypto from {target.nickname}.", "⌬", "epic")
+            out.tell(target_id, {"type": "mode_result", "title": "INTRUSION DETECTED", "icon": "⚠", "tone": "bad",
+                                 "text": f"{me} drained {loot} crypto from your wallet.", "quiet": True})
+            _feed(out, f"{me} hacked {target.nickname} for {loot} crypto!", "⌬", "epic")
     elif step == "spot":
         spot = hidden["spots"][choice]
         fish = catch_fish(spot, hidden["frac"], rng)
@@ -513,27 +538,58 @@ def act(room, players, player, choice, rng=random):
 def _open_chest(mode, ms, players, player, st, roll, others, out, rng):
     kind, me = roll["kind"], player.nickname
     unit = UNITS[mode]
-    if mode == "gold_rush" and st["double"] and kind in ("coin", "jackpot"):
+    if mode == "gold_rush" and st["double"] and kind in ("coin", "fixed", "jackpot"):
         roll = {**roll, "amount": roll["amount"] * 2}
         st["double"] = 0
     amount = roll["amount"]
+    hacker = mode == "crypto_crunch"
     if kind == "coin":
         st["v"] += amount
-        _result(out, f"+{amount} {unit}", "Shiny!", "🪙", "good")
+        if hacker:
+            _result(out, f"BLOCK MINED +{amount}", "Hash accepted. Funds added to your wallet.", "₿", "good")
+        else:
+            _result(out, f"+{amount} {unit}", "Shiny!", "🪙", "good")
+    elif kind == "fixed":
+        st["v"] += amount
+        if hacker:
+            _result(out, f"+{amount} CRYPTO", "Airdrop received.", "₿", "good")
+        else:
+            _result(out, f"+{amount} {unit}", f"A tidy {amount} {unit}!", "💰", "good")
+    elif kind in ("x2", "x3"):
+        times = 2 if kind == "x2" else 3
+        gain = min(1000, max(int(st["v"]) * (times - 1), 40 * (times - 1)))     # a small wallet still gets a real prize
+        st["v"] += gain
+        word = "DOUBLE" if times == 2 else "TRIPLE"
+        label = "CRYPTO" if hacker else unit.upper()
+        _result(out, f"{word} {label}! +{gain}", f"Your wallet x{times}." if hacker else f"Your pile x{times}!",
+                "✕" + str(times) if hacker else ("✨" if times == 2 else "🔥"), "epic")
+        _feed(out, f"{me} hit {word} {label}: +{gain}!", "✕" + str(times) if hacker else "🔥", "epic")
     elif kind == "jackpot":
         st["v"] += amount
-        _result(out, f"JACKPOT! +{amount}", "The chest is overflowing!", "💎", "epic")
-        _feed(out, f"{me} hit the jackpot: +{amount} {unit}!", "💎", "epic")
+        if hacker:
+            _result(out, f"ZERO-DAY! +{amount}", "You found an exploit. The vault is open!", "◈", "epic")
+            _feed(out, f"{me} popped a zero-day: +{amount} {unit}!", "◈", "epic")
+        else:
+            _result(out, f"JACKPOT! +{amount}", "The chest is overflowing!", "💎", "epic")
+            _feed(out, f"{me} hit the jackpot: +{amount} {unit}!", "💎", "epic")
     elif kind == "shield":
-        st["shield"] = 1
-        _result(out, "Firewall!", "Your next hack against you will be blocked.", "🛡️", "good")
+        st["shield"] = min(2, st["shield"] + 1)
+        if hacker:
+            _result(out, f"FIREWALL x{st['shield']}", "The next hack on you is blocked. Stacks up to 2.", "▣", "good")
+        else:
+            _result(out, "Firewall!", "Your next hack against you will be blocked.", "🛡️", "good")
+    elif kind == "rig":
+        st["rigs"] = min(5, st["rigs"] + 1)
+        _result(out, f"MINING RIG x{st['rigs']}", f"+{10 * st['rigs']} crypto after every question from now on.", "⚙", "good")
+        _feed(out, f"{me} runs {st['rigs']} mining rig{'s' if st['rigs'] > 1 else ''}", "⚙", "good")
     elif kind == "empty":
-        _result(out, "Empty…", "Just dust. Better luck next time.", "🕸️", "bad")
+        _result(out, "NULL" if hacker else "Empty…", "Empty block. Nothing here." if hacker else "Just dust. Better luck next time.",
+                "∅" if hacker else "🕸️", "bad")
     elif kind == "glitch":
         lost = min(int(st["v"]), max(10, round(st["v"] * .15)))
         st["v"] -= lost
-        _result(out, f"GLITCH! -{lost}" if lost else "GLITCH!", "A bug ate some of your crypto." if lost else
-                "A bug showed up, but you had nothing for it to eat.", "🐛", "bad")
+        _result(out, f"MALWARE! -{lost}" if lost else "MALWARE!", "A virus drained your wallet." if lost else
+                "A virus showed up, but your wallet was empty.", "☠", "bad")
     elif kind == "double":
         st["double"] = 1
         _result(out, "Double Gold!", "Your next coin or jackpot is doubled.", "✨", "good")
@@ -576,11 +632,11 @@ def _open_chest(mode, ms, players, player, st, roll, others, out, rng):
         targets = [pid for pid, s in others.items() if s["password"] and s["v"] > 0]
         if not targets:
             st["v"] += 20
-            _result(out, "+20 crypto", "Nobody worth hacking yet, so you mined a little.", "🪙", "good")
+            _result(out, "+20 crypto", "No worthwhile targets online. You mined a little instead.", "₿", "good")
         else:
             picks = rng.sample(targets, min(3, len(targets)))
             st["offer"] = {"step": "hack_target", "title": "> HACK.EXE LOADED", "sub": "Pick a target. Then crack their password!",
-                           "options": [{"icon": "🎯", "label": players[pid].nickname, "sub": f"{int(others[pid]['v'])} crypto",
+                           "options": [{"icon": "◎", "label": players[pid].nickname, "sub": f"{int(others[pid]['v'])} crypto · FW x{others[pid]['shield']}",
                                         "avatar": players[pid].avatar} for pid in picks],
                            "hidden": {"targets": picks}}
 
@@ -634,6 +690,13 @@ def settle(room, players, completed, rng=random):
                     note = {"type": "mode_result", "title": f"Wave {completed} broke through!", "icon": "💥",
                             "tone": "bad", "text": f"You lost a heart (power {st['power']} vs {strength}).", "quiet": True}
             to_players.append((pid, note))
+    elif room.mode == "crypto_crunch":
+        for pid, st in ms["m"]["p"].items():          # mining rigs pay out after every question
+            if pid in players and st["rigs"]:
+                income = 10 * st["rigs"]
+                st["v"] += income
+                to_players.append((pid, {"type": "mode_result", "title": f"RIGS +{income}", "icon": "⚙", "tone": "good",
+                                         "text": f"{st['rigs']} mining rig{'s' if st['rigs'] > 1 else ''} paid out.", "quiet": True}))
     elif room.mode == "last_blob":
         for pid, st in ms["m"]["p"].items():
             if st["out"] and pid in players and not st.get("told"):
