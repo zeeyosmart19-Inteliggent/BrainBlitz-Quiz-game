@@ -112,8 +112,9 @@ ul.games{list-style:none;padding:0;display:grid;gap:14px;margin-top:22px}
 @media (max-width:760px){.hero{grid-template-columns:1fr}.chip span.n{display:none}.bubble{left:50%;top:-8px;margin:0;transform:translate(-50%,10px) scale(.6)}.bubble.show{transform:translate(-50%,-30px)}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
+<link rel="stylesheet" href="design.css">
 </head>
-<body class="popbg" data-fx-float>
+<body class="p-student">
 <div class="wrap">
   <header>
     <a class="logo" href="index.html"><svg viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="10" fill="#7C3AED"/><path d="M19 5 9 19h7l-2 10 11-15h-7z" fill="#A3E635"/></svg>BrainBlitz</a>
@@ -142,12 +143,12 @@ ul.games{list-style:none;padding:0;display:grid;gap:14px;margin-top:22px}
               <small id="xp">Play a game to start earning points.</small></div>
           </div>
         </div>
-        <form class="join glow" id="joinForm">
+        <form class="join" id="joinForm">
           <h2>Got a game PIN?</h2><p>Type the 6 digits from your teacher’s screen.</p>
           <label for="pin" style="position:absolute;left:-9999px">Game PIN</label>
           <input class="pin" id="pin" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" placeholder="······">
           <p class="err" id="err" role="alert"></p>
-          <button class="go glowbtn" type="submit">Join the game 🚀</button>
+          <button class="go" type="submit">Join the game 🚀</button>
         </form>
       </div>
       <div class="stats" id="stats"></div>

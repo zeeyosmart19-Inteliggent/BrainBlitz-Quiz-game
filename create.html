@@ -511,8 +511,9 @@ legend{font-weight:700;font-size:.9rem;margin-bottom:10px}
 #modeDialog .seg button[aria-pressed="true"]{background:var(--accent);color:#fff}
 #modeDialog .row{display:flex;flex-wrap:wrap;gap:12px;margin-top:20px}
 </style>
+<link rel="stylesheet" href="design.css">
 </head>
-<body>
+<body class="p-create">
 
 <header>
   <div class="bar">
@@ -1105,7 +1106,8 @@ function renderLibrary(list = library){
 let gameState = 'editor';   // 'editor' | 'library' | 'lobby' | 'race' | 'question' | 'reveal' | 'feedback' | 'leaderboard' | 'results' | 'raceResults'
 function setState(next){
   // every game mode has its own look on the host's screens (themes.css); the editor stays plain
-  document.body.dataset.mode = ['editor', 'library'].includes(next) || gameMode === 'classic' ? '' : gameMode;
+  // No attribute at all outside a game: an empty one would still match the theme rules
+  if (['editor', 'library'].includes(next)) delete document.body.dataset.mode; else document.body.dataset.mode = gameMode;
   gameState = next;
   const building = next === 'editor' || next === 'library';
   document.querySelector('header').hidden = !building;

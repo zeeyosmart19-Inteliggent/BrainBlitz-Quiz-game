@@ -14,13 +14,10 @@
     reveal.unobserve(e.target);
     e.target.classList.remove('fx-hide'); e.target.classList.add('fx-in');
   }), {threshold: .12});
-  document.querySelectorAll('.block h2, .block .lead, .bento > *, .row > li, #teachers .card, .band, .card.join').forEach((el, i) => {
+  document.querySelectorAll('.picks > li, .how3 > li').forEach((el, i) => {
     el.style.setProperty('--d', (i % 5) * 0.08 + 's');
     el.classList.add('fx-hide'); reveal.observe(el);
   });
-
-  /* Shine sweep only on buttons that are not already positioned (so nothing else moves) */
-  document.querySelectorAll('.btn').forEach(b => { if (getComputedStyle(b).position === 'static') b.classList.add('fx-shine'); });
 
   /* 2. Floating shapes in marked containers */
   document.querySelectorAll('[data-fx-float]').forEach(host => {
@@ -35,23 +32,6 @@
     host.prepend(box);
   });
 
-  /* 3. Ticker under the landing hero */
-  const hero = document.querySelector('.hero');
-  if (hero) {
-    const items = ['⚡ Live quizzes in seconds', '🏎️ Blitz Racer', '🏆 Podium moments', '🎯 Join with just a PIN', '🔥 Streaks and speed bonuses', '📊 Instant teacher reports', '🧠 Learning that feels like a game'];
-    const t = document.createElement('div'); t.className = 'fx-ticker'; t.setAttribute('aria-hidden', 'true');
-    const track = document.createElement('div');
-    [...items, ...items].forEach(s => track.append(Object.assign(document.createElement('span'), {textContent: s})));
-    t.append(track); hero.after(t);
-  }
-
-  /* 4. Scroll progress bar (only where the page scrolls) */
-  if (document.querySelector('[data-fx-float], .hero')) {
-    const bar = document.createElement('div'); bar.className = 'fx-bar'; bar.setAttribute('aria-hidden', 'true'); document.body.append(bar);
-    const upd = () => { const max = document.documentElement.scrollHeight - innerHeight; bar.style.transform = `scaleX(${max > 0 ? scrollY / max : 0})`; };
-    addEventListener('scroll', upd, {passive: true}); upd();
-  }
-
   /* 5. Click sparks */
   addEventListener('pointerdown', e => {
     if (!e.target.closest('.btn, .chip, .set, .qcard, .swatch, button.card, .card.tile')) return;
@@ -65,19 +45,6 @@
                 {duration: rand(450, 750), easing: 'cubic-bezier(.2,.7,.3,1)'}).onfinish = () => s.remove();
     }
   }, true);
-
-  /* 6. Card tilt that follows the pointer */
-  if (matchMedia('(hover:hover)').matches) {
-    document.addEventListener('pointermove', e => {
-      const card = e.target.closest('.card.tile, .card.quiz, .grid .set, .qcard');
-      document.querySelectorAll('[data-tilting]').forEach(o => { if (o !== card) { o.style.transform = ''; delete o.dataset.tilting; } });
-      if (!card) return;
-      const r = card.getBoundingClientRect();
-      const x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
-      card.dataset.tilting = '1';
-      card.style.transform = `perspective(700px) rotateY(${x * 10}deg) rotateX(${-y * 10}deg) translateY(-6px)`;
-    });
-  }
 
   /* 7. Confetti */
   function confetti(n = 90) {

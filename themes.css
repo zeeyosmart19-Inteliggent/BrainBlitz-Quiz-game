@@ -1,14 +1,15 @@
 /* One look per game mode, shared by the host's screens (create.html) and the players' phones (index.html).
-   <body data-mode="..."> is set once a mode is known: classic has no entry, so it keeps the default purple. */
-body[data-mode=blitz_racer]{--t-bg:repeating-linear-gradient(-45deg,rgba(255,255,255,.05) 0 14px,transparent 14px 28px),linear-gradient(180deg,#111827,#1F2937 60%,#374151);--t-layer:#0B1220;--t-fg:#fff;--t-accent:#FACC15;--t-on:#111827;--t-card:#1F2937;--t-card-fg:#fff;--t-border:2px solid #FACC15;--t-edge:#B45309;--t-font:"Arial Black","Helvetica Neue",Impact,sans-serif;--t-r:6px}
-body[data-mode=crypto_crunch]{--t-bg:repeating-linear-gradient(0deg,rgba(57,255,20,.05) 0 1px,transparent 1px 3px),radial-gradient(900px 500px at 50% 0,rgba(57,255,20,.2),transparent 70%),#020A03;--t-layer:#020A03;--t-fg:#39FF14;--t-accent:#39FF14;--t-on:#020A03;--t-card:#04140A;--t-card-fg:#39FF14;--t-border:1px solid #39FF14;--t-edge:#0B6B2B;--t-font:ui-monospace,"SF Mono",Menlo,Consolas,monospace;--t-r:6px;--t-glow:0 0 8px rgba(57,255,20,.6)}
-body[data-mode=fishy_blob]{--t-bg:radial-gradient(circle at 20% 80%,rgba(255,255,255,.08) 0 3px,transparent 4px) 0 0/90px 90px,radial-gradient(circle at 70% 40%,rgba(255,255,255,.07) 0 5px,transparent 6px) 0 0/140px 140px,linear-gradient(180deg,#0EA5E9,#0369A1 45%,#0C1F4A);--t-layer:#06274A;--t-fg:#fff;--t-accent:#FDE047;--t-on:#0C1F4A;--t-card:rgba(255,255,255,.92);--t-card-fg:#0C4A6E;--t-border:3px solid #7DD3FC;--t-edge:#0369A1;--t-font:"Trebuchet MS","Avenir Next",system-ui,sans-serif;--t-r:26px}
-body[data-mode=gold_rush]{--t-bg:repeating-linear-gradient(90deg,rgba(0,0,0,.08) 0 2px,transparent 2px 46px),linear-gradient(180deg,#451A03,#78350F 55%,#92400E);--t-layer:#2A1002;--t-fg:#FEF3C7;--t-accent:#FBBF24;--t-on:#451A03;--t-card:#FEF3C7;--t-card-fg:#451A03;--t-border:3px solid #B45309;--t-edge:#7C2D12;--t-font:Georgia,"Palatino Linotype",serif;--t-r:10px}
-body[data-mode=tower_defense]{--t-bg:repeating-linear-gradient(0deg,rgba(0,0,0,.12) 0 2px,transparent 2px 36px),repeating-linear-gradient(90deg,rgba(0,0,0,.1) 0 2px,transparent 2px 72px),linear-gradient(180deg,#14532D,#1F2937);--t-layer:#0F1F17;--t-fg:#ECFDF5;--t-accent:#86EFAC;--t-on:#052E16;--t-card:#D6D3D1;--t-card-fg:#1C1917;--t-border:4px solid #57534E;--t-edge:#44403C;--t-font:"Palatino Linotype",Palatino,Georgia,serif;--t-r:4px}
-body[data-mode=cafe_rush]{--t-bg:radial-gradient(rgba(255,255,255,.04) 1px,transparent 1.5px) 0 0/14px 14px,linear-gradient(160deg,#2B1810,#4A2C1A);--t-layer:#24140D;--t-fg:#FDF2E3;--t-accent:#F9A8D4;--t-on:#3B1D12;--t-card:#FFF7EB;--t-card-fg:#4A2C1A;--t-border:3px dashed #D6A77A;--t-edge:#9A6B3F;--t-font:"Marker Felt","Chalkboard SE","Comic Sans MS",cursive;--t-r:18px}
-body[data-mode=boss_brawl]{--t-bg:radial-gradient(700px 400px at 50% 110%,rgba(249,115,22,.55),transparent 70%),linear-gradient(180deg,#0A0A0A,#450A0A);--t-layer:#150404;--t-fg:#FFEDD5;--t-accent:#F97316;--t-on:#1A0505;--t-card:#2A0A0A;--t-card-fg:#FFEDD5;--t-border:2px solid #F97316;--t-edge:#7C2D12;--t-font:Impact,"Arial Black",sans-serif;--t-r:4px;--t-glow:0 0 12px rgba(249,115,22,.7)}
-body[data-mode=last_blob]{--t-bg:radial-gradient(circle at 25% 30%,rgba(255,255,255,.14) 0 30px,transparent 32px),radial-gradient(circle at 75% 65%,rgba(255,255,255,.1) 0 50px,transparent 52px),linear-gradient(160deg,#312E81,#6D28D9 60%,#BE185D);--t-layer:#1E1B4B;--t-fg:#fff;--t-accent:#F0ABFC;--t-on:#3B0764;--t-card:rgba(255,255,255,.95);--t-card-fg:#3B0764;--t-border:3px solid #F0ABFC;--t-edge:#6D28D9;--t-font:"Avenir Next Rounded","Nunito","Varela Round",system-ui,sans-serif;--t-r:30px}
-body[data-mode=team_battle]{--t-bg:linear-gradient(115deg,#7F1D1D 0 49.5%,#fff 49.5% 50.5%,#1E3A8A 50.5%);--t-layer:linear-gradient(115deg,#450A0A 0 49.5%,#fff 49.5% 50.5%,#172554 50.5%);--t-fg:#fff;--t-accent:#FDE047;--t-on:#1B1033;--t-card:rgba(15,15,35,.88);--t-card-fg:#fff;--t-border:2px solid #fff;--t-edge:#000;--t-font:Impact,"Arial Black",sans-serif;--t-r:8px}
+   <body data-mode="..."> is set once a mode is known: classic is the plain BrainBlitz violet. */
+body[data-mode=classic]{--t-bg:#7C3AED;--t-layer:#3B1180;--t-fg:#fff;--t-accent:#B4F03C;--t-on:#1B1033;--t-card:#fff;--t-card-fg:#1B1033;--t-border:3px solid #1B1033;--t-edge:#1B1033;--t-font:"Bricolage Grotesque",system-ui,sans-serif;--t-r:18px}
+body[data-mode=blitz_racer],.mstage[data-mode=blitz_racer]{--t-bg:repeating-linear-gradient(-45deg,rgba(255,255,255,.05) 0 14px,transparent 14px 28px),linear-gradient(180deg,#111827,#1F2937 60%,#374151);--t-layer:#0B1220;--t-fg:#fff;--t-accent:#FACC15;--t-on:#111827;--t-card:#1F2937;--t-card-fg:#fff;--t-border:2px solid #FACC15;--t-edge:#B45309;--t-font:"Arial Black","Helvetica Neue",Impact,sans-serif;--t-r:6px}
+body[data-mode=crypto_crunch],.mstage[data-mode=crypto_crunch]{--t-bg:repeating-linear-gradient(0deg,rgba(57,255,20,.05) 0 1px,transparent 1px 3px),radial-gradient(900px 500px at 50% 0,rgba(57,255,20,.2),transparent 70%),#020A03;--t-layer:#020A03;--t-fg:#39FF14;--t-accent:#39FF14;--t-on:#020A03;--t-card:#04140A;--t-card-fg:#39FF14;--t-border:1px solid #39FF14;--t-edge:#0B6B2B;--t-font:ui-monospace,"SF Mono",Menlo,Consolas,monospace;--t-r:6px;--t-glow:0 0 8px rgba(57,255,20,.6)}
+body[data-mode=fishy_blob],.mstage[data-mode=fishy_blob]{--t-bg:radial-gradient(circle at 20% 80%,rgba(255,255,255,.08) 0 3px,transparent 4px) 0 0/90px 90px,radial-gradient(circle at 70% 40%,rgba(255,255,255,.07) 0 5px,transparent 6px) 0 0/140px 140px,linear-gradient(180deg,#0EA5E9,#0369A1 45%,#0C1F4A);--t-layer:#06274A;--t-fg:#fff;--t-accent:#FDE047;--t-on:#0C1F4A;--t-card:rgba(255,255,255,.92);--t-card-fg:#0C4A6E;--t-border:3px solid #7DD3FC;--t-edge:#0369A1;--t-font:"Trebuchet MS","Avenir Next",system-ui,sans-serif;--t-r:26px}
+body[data-mode=gold_rush],.mstage[data-mode=gold_rush]{--t-bg:repeating-linear-gradient(90deg,rgba(0,0,0,.08) 0 2px,transparent 2px 46px),linear-gradient(180deg,#451A03,#78350F 55%,#92400E);--t-layer:#2A1002;--t-fg:#FEF3C7;--t-accent:#FBBF24;--t-on:#451A03;--t-card:#FEF3C7;--t-card-fg:#451A03;--t-border:3px solid #B45309;--t-edge:#7C2D12;--t-font:Georgia,"Palatino Linotype",serif;--t-r:10px}
+body[data-mode=tower_defense],.mstage[data-mode=tower_defense]{--t-bg:repeating-linear-gradient(0deg,rgba(0,0,0,.12) 0 2px,transparent 2px 36px),repeating-linear-gradient(90deg,rgba(0,0,0,.1) 0 2px,transparent 2px 72px),linear-gradient(180deg,#14532D,#1F2937);--t-layer:#0F1F17;--t-fg:#ECFDF5;--t-accent:#86EFAC;--t-on:#052E16;--t-card:#D6D3D1;--t-card-fg:#1C1917;--t-border:4px solid #57534E;--t-edge:#44403C;--t-font:"Palatino Linotype",Palatino,Georgia,serif;--t-r:4px}
+body[data-mode=cafe_rush],.mstage[data-mode=cafe_rush]{--t-bg:radial-gradient(rgba(255,255,255,.04) 1px,transparent 1.5px) 0 0/14px 14px,linear-gradient(160deg,#2B1810,#4A2C1A);--t-layer:#24140D;--t-fg:#FDF2E3;--t-accent:#F9A8D4;--t-on:#3B1D12;--t-card:#FFF7EB;--t-card-fg:#4A2C1A;--t-border:3px dashed #D6A77A;--t-edge:#9A6B3F;--t-font:"Marker Felt","Chalkboard SE","Comic Sans MS",cursive;--t-r:18px}
+body[data-mode=boss_brawl],.mstage[data-mode=boss_brawl]{--t-bg:radial-gradient(700px 400px at 50% 110%,rgba(249,115,22,.55),transparent 70%),linear-gradient(180deg,#0A0A0A,#450A0A);--t-layer:#150404;--t-fg:#FFEDD5;--t-accent:#F97316;--t-on:#1A0505;--t-card:#2A0A0A;--t-card-fg:#FFEDD5;--t-border:2px solid #F97316;--t-edge:#7C2D12;--t-font:Impact,"Arial Black",sans-serif;--t-r:4px;--t-glow:0 0 12px rgba(249,115,22,.7)}
+body[data-mode=last_blob],.mstage[data-mode=last_blob]{--t-bg:radial-gradient(circle at 25% 30%,rgba(255,255,255,.14) 0 30px,transparent 32px),radial-gradient(circle at 75% 65%,rgba(255,255,255,.1) 0 50px,transparent 52px),linear-gradient(160deg,#312E81,#6D28D9 60%,#BE185D);--t-layer:#1E1B4B;--t-fg:#fff;--t-accent:#F0ABFC;--t-on:#3B0764;--t-card:rgba(255,255,255,.95);--t-card-fg:#3B0764;--t-border:3px solid #F0ABFC;--t-edge:#6D28D9;--t-font:"Avenir Next Rounded","Nunito","Varela Round",system-ui,sans-serif;--t-r:30px}
+body[data-mode=team_battle],.mstage[data-mode=team_battle]{--t-bg:linear-gradient(115deg,#7F1D1D 0 49.5%,#fff 49.5% 50.5%,#1E3A8A 50.5%);--t-layer:linear-gradient(115deg,#450A0A 50%,#172554 50%);--t-fg:#fff;--t-accent:#FDE047;--t-on:#1B1033;--t-card:rgba(15,15,35,.88);--t-card-fg:#fff;--t-border:2px solid #fff;--t-edge:#000;--t-font:Impact,"Arial Black",sans-serif;--t-r:8px}
 
 /* ---- the teacher's screens (not the blitz racer track, which has its own scene) ---- */
 body[data-mode] .stage:not(#race){background:var(--t-bg);color:var(--t-fg);font-family:var(--t-font,inherit)}
@@ -44,6 +45,23 @@ body[data-mode] #mhud{background:var(--t-card);color:var(--t-card-fg);border:var
 body[data-mode] #mtoast{background:var(--t-card);color:var(--t-card-fg);border:var(--t-border);border-radius:var(--t-r)}
 body[data-mode] #arc{stroke:var(--t-accent)}
 body[data-mode] .stage:not(#race) :is(#secs,#answered,#total){color:var(--t-accent)}
+/* the PIN sits on the theme's dark layer; white cards on the results page keep dark headings */
+body[data-mode] .stage:not(#race) .join-info{background:var(--t-layer);border:var(--t-border);border-radius:var(--t-r);box-shadow:0 8px 0 var(--t-edge)}
+body[data-mode] .stage:not(#race) #after-podium h2,body[data-mode] .stage:not(#race) #helpBox h2,body[data-mode] .stage:not(#race) #raceList h2{color:var(--text);text-shadow:none}
+body[data-mode] .stage:not(#race) .tally{color:var(--t-fg)}
+/* phones: the page behind the join card wears the theme too */
+body.p-home[data-mode] .hero{background:var(--t-bg)}
+body.p-home[data-mode]>header{background:var(--t-layer)}
+body[data-mode] #count{color:inherit}
+/* podium and progress in the theme's own colours */
+body[data-mode] #results .floor .block{background:var(--t-card);color:var(--t-card-fg);border:var(--t-border);border-bottom:0;border-radius:var(--t-r) var(--t-r) 0 0;font-family:var(--t-font,inherit)}
+body[data-mode] #results .first .block{background:var(--t-accent);color:var(--t-on)}
+body[data-mode] #results .winner .pts,body[data-mode] #drum{color:var(--t-accent)}
+body[data-mode] #pbar{background:var(--t-accent)}
+/* Classic: the BrainBlitz violet, with the PIN on a white card */
+body[data-mode=classic] .stage:not(#race) .join-info{background:#fff}
+body[data-mode=classic] .stage:not(#race) .join-info :is(p,#pin){color:#1B1033}
+body[data-mode=classic] .stage:not(#race) :is(#qtext,#boardTitle,h1){color:#fff}
 
 /* ===== Crypto Crunch: ONE colour only, phosphor green on black. Everything else is a shade of it. ===== */
 html:has(body[data-mode=crypto_crunch]){background:#020A03}
@@ -90,3 +108,13 @@ body[data-mode=crypto_crunch] #endcard{background:radial-gradient(600px 420px at
 body[data-mode=crypto_crunch] #endcard .coins{background:#020A03;color:#39FF14;border:1px solid #39FF14;border-radius:4px;box-shadow:0 0 24px rgba(57,255,20,.5)}
 body[data-mode=crypto_crunch] #endcard h2{color:#39FF14;text-shadow:0 0 10px rgba(57,255,20,.7)}
 body[data-mode=crypto_crunch] .counter,body[data-mode=crypto_crunch] .counter b{color:#39FF14}
+body[data-mode=crypto_crunch] #results :is(.result-card,.board-card,.qrep,#helpBox,.summary div){background:#04140A;color:#39FF14;border:1px solid #39FF14;box-shadow:0 0 18px rgba(57,255,20,.25);--text:#39FF14;--muted:#7CFF6B;--accent:#39FF14;--paper:#020A03;--line:#0B6B2B;--violet-soft:#020A03}
+body[data-mode=crypto_crunch] #results #after-podium h2{color:#39FF14}
+body[data-mode=crypto_crunch] #results :is(h1,#badges,#coinNote){filter:grayscale(1) sepia(1) hue-rotate(72deg) saturate(6)}
+body[data-mode=crypto_crunch] #results #coinNote{background:#020A03!important;color:#39FF14!important;border:1px solid #39FF14;box-shadow:none!important}
+body[data-mode=crypto_crunch] #results .tabs button[aria-selected="true"]{background:#39FF14;color:#020A03}
+body[data-mode=crypto_crunch] #results .tabs button{color:#39FF14}
+body[data-mode=crypto_crunch] #glow{display:none}
+body[data-mode=crypto_crunch] .startbar{background:#031208;border-top:1px solid #39FF14}
+body[data-mode=crypto_crunch] .card.join .field{background:#020A03;color:#39FF14;border-color:#39FF14}
+body[data-mode=team_battle] .modeinfo{min-height:0;padding:10px 18px;border-radius:8px;background:#0F0F23}

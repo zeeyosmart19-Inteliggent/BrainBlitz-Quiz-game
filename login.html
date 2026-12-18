@@ -63,18 +63,17 @@ label.f{display:block;font-weight:700;margin-top:14px}
 @media (max-width:820px){body{grid-template-columns:1fr}.art{padding:22px;min-height:0}.art h1{font-size:2.2rem}.art p,.art .pill,.floaty{display:none}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
+<link rel="stylesheet" href="design.css">
 </head>
-<body>
+<body class="p-login">
 <section class="art" aria-hidden="false">
   <a class="logo" href="index.html" aria-label="BrainBlitz home"><svg viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="10" fill="#fff"/><path d="M19 5 9 19h7l-2 10 11-15h-7z" fill="#7C3AED"/></svg>BrainBlitz</a>
   <div>
-    <h1>Learn it. <em>Race it.</em> Win it.</h1>
+    <h1><span>Learn it.</span> <em>Race it.</em> <span>Win it.</span></h1>
     <p>One account to host live quizzes, or to join them and keep your score, streaks and badges.</p>
     <p><span class="pill">🧑‍🏫 Teachers host</span><span class="pill">🎒 Students level up</span></p>
   </div>
-  <span class="floaty" data-skin="champion" style="right:12%;top:14%" aria-hidden="true"></span>
-  <span class="floaty" style="right:26%;bottom:22%;animation-delay:-2s" data-skin="rocket" aria-hidden="true"></span>
-  <span class="floaty" style="right:8%;bottom:36%;animation-delay:-3.5s" data-skin="golden-panda" aria-hidden="true"></span>
+  <div class="crowd" data-crowd="champion,rocket,golden-panda,unicorn,fox"></div>
 </section>
 
 <main class="form"><div class="box">
@@ -105,7 +104,7 @@ label.f{display:block;font-weight:700;margin-top:14px}
   </div>
 </div></main>
 
-<script src="pack-mascots.js"></script><script src="skins.js"></script>
+<script src="pack-mascots.js"></script><script src="skins.js"></script><script src="crowd.js"></script>
 <script src="config.js"></script><script src="account.js"></script>
 <script>
 const $ = id => document.getElementById(id);
