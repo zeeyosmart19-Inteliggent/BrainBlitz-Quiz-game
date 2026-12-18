@@ -209,6 +209,9 @@ async function wear(c){
   user = await BB.check();
   if (!user) return location.replace('login.html?next=shop.html');
   $('back').href = BB.home(user.role); $('logo').href = BB.home(user.role);
+  if (new URLSearchParams(location.search).get('from') === 'game'){    // opened from a game lobby: the seat is still saved
+    $('back').href = 'index.html'; $('back').textContent = '← Back to the game';
+  }
   if (!Skin.ready) return toast('The skin pack didn’t load.', true);
   try {
     const [mine, starter] = await Promise.all([BB.api('/me/skins'), BB.api('/shop/starter')]);

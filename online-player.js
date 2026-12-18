@@ -30,7 +30,7 @@
       const room = await api(`/rooms/${pin}`);
       if (room.status !== 'lobby' && !['classic', 'blitz_racer'].includes(room.mode)) return go(5);
       if (room.players.length >= 100) return go(4);
-      code = pin; pinError(''); go(1);
+      code = pin; wear(room.mode); pinError(''); go(1);
     } catch (error) {
       pinError(error.status === 404 ? 'Hmm, we can’t find that game' : error.message);
       shake(boxes);
@@ -60,6 +60,7 @@
     try { next ? sessionStorage.setItem(SEAT, JSON.stringify(next)) : sessionStorage.removeItem(SEAT); } catch (e) {}
   }
   function waiting(){
+    $('shopLink').hidden = !(window.BB?.user()?.role === 'student');       // students can shop while they wait
     Skin.fill($('me'), seat.face);
     $('myName').textContent = seat.name;
     go(3);
@@ -152,6 +153,8 @@
   document.body.append(mhud, mlayer, mtoast);
   let offerTimer = null, lastAction = 0, resultTimer = null, toastTimer = null;
   const make = (tag, cls, text) => Object.assign(document.createElement(tag), {className: cls || '', textContent: text ?? ''});
+  // The phone wears the host's chosen mode (themes.css) from the moment it knows the PIN's game
+  const wear = mode => { if (mode && mode !== 'classic') document.body.dataset.mode = mode; else delete document.body.dataset.mode; };
   const act = choice => { if (socket && socket.readyState === 1){ lastAction = Date.now(); socket.send(JSON.stringify({type: 'mode_action', choice})); } };
 
   function showHud(h){
@@ -248,29 +251,50 @@
     lock(`${button.getAttribute('aria-label')} sent! Look at the host screen.`);
   };
 
+  function showVerdict(correctIndex){
+    stopCountdown();
+    lock(verdict);
+    const pad = $('pad');
+    if (correctIndex !== null && correctIndex !== undefined && shapes[correctIndex]){
+      shapes[correctIndex].classList.remove('dim'); shapes[correctIndex].classList.add('correct');
+      pad.classList.remove('is-right', 'is-wrong'); void pad.offsetWidth;
+      if (chosen === correctIndex){ pad.classList.add('is-right'); if (window.fxConfetti) fxConfetti(60); }
+      else if (chosen !== null) pad.classList.add('is-wrong');
+    }
+  }
+  function showFinishedWaiting(score){
+    clearTimeout(offerTimer); clearTimeout(resultTimer);
+    const card = make('div', 'mres good');
+    card.append(make('div', 'big', '🏁'), make('h2', '', 'You finished!'),
+      make('p', '', `${Number(score || 0).toLocaleString('en')} so far. Waiting for the others…`));
+    mlayer.replaceChildren(card); mlayer.classList.add('on'); mlayer.onclick = null;
+  }
+
   function handle(event){
     if (event.type === 'mode_hud') showHud(event);
     if (event.type === 'mode_offer') showOffer(event, Date.now() - lastAction < 6000);
     if (event.type === 'mode_result') showResult(event);
-    if (event.type === 'state'){ showHud(event.hud); if (event.offer) showOffer(event.offer, true); }
+    if (event.type === 'state' && event.status === 'lobby') wearEquipped();
+    if (event.type === 'state'){ wear(event.mode); showHud(event.hud); }
     if (event.type === 'state' && event.question){
       question(event.question);
       if (event.answered) lock('Answer sent. Look at the host screen.');
+    }
+    if (event.type === 'state'){                   // a pick or the finish line that was waiting when they reconnected
+      if (event.offer) showOffer(event.offer, true);
+      if (event.done) showFinishedWaiting(event.you?.score);
     }
     if (event.type === 'question_shown') question(event);
     if (event.type === 'reveal'){
       verdict = event.correct_index === null ? 'Thanks for voting!' : chosen === null ? 'Time’s up!'
         : chosen === event.correct_index ? '✓ Correct!' : 'Not quite. The next one is yours.';
-      stopCountdown();
-      lock(verdict);
-      const pad = $('pad');
-      if (event.correct_index !== null && shapes[event.correct_index]){
-        shapes[event.correct_index].classList.remove('dim'); shapes[event.correct_index].classList.add('correct');
-        pad.classList.remove('is-right', 'is-wrong'); void pad.offsetWidth;
-        if (chosen === event.correct_index){ pad.classList.add('is-right'); if (window.fxConfetti) fxConfetti(60); }
-        else if (chosen !== null) pad.classList.add('is-wrong');
-      }
+      showVerdict(event.correct_index);
     }
+    if (event.type === 'paced_result'){          // self-paced modes: told straight away, the next question follows by itself
+      verdict = event.correct === null ? 'Time’s up!' : event.correct ? `✓ Correct! +${event.points}` : 'Not quite. Here comes the next one…';
+      showVerdict(event.correct_index);
+    }
+    if (event.type === 'player_finished') showFinishedWaiting(event.score);
     if (event.type === 'leaderboard' && verdict){
       const place = event.players.findIndex(p => p.nickname === seat.name);
       if (place >= 0) $('sent').textContent = `${verdict} ${event.players[place].score.toLocaleString('en')} ${event.unit || 'points'}, number ${place + 1}.`;
@@ -278,33 +302,80 @@
     if (event.type === 'game_over'){ layerOff(); mhud.hidden = true; finished(); }
   }
 
+  // Back from the shop: wear the skin they equipped there (lobby only, the server checks they own it)
+  async function wearEquipped(){
+    const user = window.BB && await window.BB.check();
+    if (!user || user.role !== 'student' || !user.skin || !seat || user.skin === seat.face) return;
+    try {
+      await api(`/rooms/${seat.pin}/avatar`, {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Player-Id': seat.id,
+        Authorization: `Bearer ${window.BB.token()}`}, body: JSON.stringify({avatar: user.skin})});
+      seat.face = user.skin; sit(seat); Skin.fill($('me'), seat.face);
+    } catch (e) {}
+  }
+
+  /* ----- the game-over screen: your place and the coins you won ----- */
+  document.head.append(Object.assign(document.createElement('style'), {textContent: `
+#endcard{position:fixed;inset:0;z-index:600;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px 16px;overflow:auto;text-align:center;color:#fff;background:radial-gradient(600px 420px at 50% 0,rgba(251,191,36,.35),transparent 70%),var(--t-layer,#1B0A3A);font-family:var(--t-font,inherit)}
+#endcard.on{display:flex;animation:mIn .5s var(--spring)}
+#endcard .medal{font-size:6rem;line-height:1;animation:medalIn .9s var(--spring)}@keyframes medalIn{from{scale:.2;rotate:-40deg;opacity:0}}
+#endcard h2{font:800 clamp(2rem,9vw,3rem)/1.05 var(--display);color:var(--t-accent,#FDE047)}
+#endcard .of{opacity:.9;font-weight:700}
+#endcard .coins{display:flex;align-items:center;gap:10px;padding:12px 26px;border-radius:999px;background:#FEF3C7;color:#78350F;font:800 2rem var(--display);box-shadow:0 6px 0 #B45309;animation:coinPop .7s .5s var(--spring) both}
+@keyframes coinPop{from{scale:.3;opacity:0}}
+#endcard .stats{display:flex;flex-wrap:wrap;gap:8px 18px;justify-content:center;font-weight:700;opacity:.95}
+#endcard .row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:8px}
+#endcard .nudge{max-width:30ch;opacity:.9}
+`}));
+  const endcard = Object.assign(document.createElement('div'), {id: 'endcard'});
+  endcard.setAttribute('role', 'dialog'); endcard.setAttribute('aria-modal', 'true'); endcard.setAttribute('aria-label', 'Game over');
+  document.body.append(endcard);
+  const ordinal = n => { const s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); };
+  const button = (label, cls, onclick, href) => {
+    const b = Object.assign(document.createElement(href ? 'a' : 'button'), {className: 'btn ' + cls, textContent: label});
+    if (href) b.href = href; else { b.type = 'button'; b.onclick = onclick; }
+    return b;
+  };
+
   async function finished(){
     const done = seat, ws = socket;
     socket = null; ws?.close();
     stopCountdown();
-    closePad();
+    closePad(); layerOff(); mhud.hidden = true;
     waiting();
-    try {
-      const {you, leaderboard, coins, mode} = await api(`/rooms/${done.pin}/results`, {headers: {'X-Player-Id': done.id}});
-      const box = $('phoneResult');
-      box.replaceChildren(
-        el('p', `You came number ${you.rank} of ${leaderboard.length}`),
-        el('p', `${you.score.toLocaleString('en')} ${window.modeUnit ? modeUnit(mode) : 'points'} · ${you.accuracy ?? 0}% accuracy · best streak ${you.best_streak}`),
-        el('p', you.badges.map(b => b.earned ? `${b.icon} ${b.name}` : `🔒 ${b.name}`).join('  ')),
-        el('p', coins ? `🪙 +${coins} coins added to your account!` : 'Log in as a student next time to earn coins and save your progress.'));
-      box.hidden = false;
-      title.textContent = 'Game over 🏁';
-      prompt.hidden = true;
-    } catch (error) { prompt.textContent = 'Game over. Look at the host screen.'; }
+    let data = null;
+    try { data = await api(`/rooms/${done.pin}/results`, {headers: {'X-Player-Id': done.id}}); } catch (error) {}
     sit(null);
     fit();
+    if (!data){ prompt.textContent = 'Game over. Look at the host screen.'; return; }
+    const {you, leaderboard, coins, mode} = data, total = leaderboard.length;
+    const medal = {1: '🥇', 2: '🥈', 3: '🥉'}[you.rank] || '🏁';
+    const unit = window.modeUnit ? modeUnit(mode) : 'points';
+    const kids = [make('div', 'medal', medal), make('h2', '', you.rank === 1 ? 'You won!' : `${ordinal(you.rank)} place`),
+      make('p', 'of', `${ordinal(you.rank)} out of ${total} player${total === 1 ? '' : 's'}`)];
+    if (coins){
+      const amount = make('b', '', '0'), pill = make('div', 'coins'); pill.append(make('span', '', '🪙'), make('span', '', '+'), amount, make('span', '', ' coins'));
+      kids.push(pill, make('p', 'nudge', 'Added to your account. Spend them in the Shop!'));
+      const start = performance.now();                                   // count up to the prize
+      const tick = now => { const t = Math.min((now - start) / 1200, 1); amount.textContent = Math.round(coins * t); if (t < 1) requestAnimationFrame(tick); };
+      setTimeout(() => requestAnimationFrame(tick), 500);
+    } else kids.push(make('p', 'nudge', 'Log in as a student next time to win 50 to 100 coins a game and keep your progress.'));
+    kids.push(make('div', 'stats', ''));
+    kids[kids.length - 1].append(make('span', '', `${you.score.toLocaleString('en')} ${unit}`), make('span', '', `${you.accuracy ?? 0}% accuracy`), make('span', '', `best streak ${you.best_streak}`));
+    kids.push(make('p', '', you.badges.filter(b => b.earned).map(b => `${b.icon} ${b.name}`).join('  ')));
+    const row = make('div', 'row');
+    if (coins) row.append(button('🛍️ Shop', 'lime', null, 'shop.html'));
+    else row.append(button('Log in', 'lime', null, 'login.html?next=index.html'));
+    row.append(button('Play another game', 'white', () => { endcard.classList.remove('on'); quit(); }));
+    kids.push(row);
+    endcard.replaceChildren(...kids); endcard.classList.add('on');
+    if (window.fxConfetti && you.rank <= 3) fxConfetti(you.rank === 1 ? 140 : 70);
   }
 
   const el = (tag, textContent) => Object.assign(document.createElement(tag), {textContent});
   const panel = $('waiting'), title = panel.querySelector('h2'), prompt = panel.querySelector('p');
   $('myName').after(Object.assign(document.createElement('div'), {id: 'phoneResult', hidden: true}));
   const quit = () => {
-    leaveSeat();
+    leaveSeat(); wear(null); endcard.classList.remove('on');
     $('phoneResult').hidden = true;
     title.textContent = 'You’re in! 🎉';
     prompt.textContent = 'See your name on the screen?';

@@ -42,7 +42,8 @@ def clock(monkeypatch):
 @pytest.fixture
 def client():
     Base.metadata.drop_all(engine)
-    for store in (live.connections, live.locks, live.open_questions, live.seen):
+    import paced
+    for store in (live.connections, live.locks, live.open_questions, live.seen, paced.tracks):
         store.clear()
     with TestClient(app) as test_client:
         yield test_client
@@ -323,12 +324,3 @@ def test_strangers_cannot_connect(client, hello):
         socket.send_json(hello)
         with pytest.raises(WebSocketDisconnect):
             socket.receive_json()
-
-
-def test_modes_with_setup_close_when_the_game_starts(client):
-    headers = account(client)
-    quiz = make_quiz(client, headers, [question()])
-    pin = client.post("/rooms", headers=headers, json={"quiz_id": quiz, "mode": "crypto_crunch"}).json()["pin"]
-    assert client.post(f"/rooms/{pin}/join", json={"nickname": "Ann", "avatar": "🐒"}).status_code == 201
-    assert client.post(f"/rooms/{pin}/start", headers=headers).status_code == 200
-    assert client.post(f"/rooms/{pin}/join", json={"nickname": "Late", "avatar": "🐒"}).status_code == 409

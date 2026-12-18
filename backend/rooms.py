@@ -3,7 +3,7 @@ import time
 from collections import defaultdict, deque
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -103,9 +103,8 @@ def create_room(body: RoomIn, host: Host = Depends(current_host), db: Session = 
 @router.post("/{pin}/join", status_code=201, dependencies=[Depends(limit_joins)])
 def join(pin: str, body: JoinIn, credentials=Depends(bearer), db: Session = Depends(get_db)):
     room = live_room(db, pin, lock=True)     # joins to one room take turns
-    # Like Kahoot, Classic and Blitz Racer take late joiners (they start from zero / the start line).
-    # The other modes keep per-player state that is set up before the first question, so they close at the start.
-    late_ok = room.mode in ("classic", "blitz_racer") and not room.mode_state.get("over")
+    # Like Kahoot and Blooket, anyone can still join a game that is under way (they start from zero), until it is over.
+    late_ok = not room.mode_state.get("over")
     if room.status != "lobby" and not late_ok:
         raise HTTPException(409, "This game has already started.")
     taken = HTTPException(409, "That nickname is taken. Try another.")
@@ -132,6 +131,31 @@ def join(pin: str, body: JoinIn, credentials=Depends(bearer), db: Session = Depe
     except IntegrityError:
         raise taken
     return {"player_id": player.id, "car": player.car}
+
+
+class AvatarIn(BaseModel):
+    avatar: str = Field(min_length=1, max_length=32)
+
+
+@router.post("/{pin}/avatar")
+async def change_avatar(pin: str, body: AvatarIn, x_player_id: str | None = Header(None),
+                        credentials=Depends(bearer)):
+    """Wear a skin you just bought while waiting in the lobby."""
+    with SessionLocal() as db:
+        room = live_room(db, pin)
+        player = db.get(Player, x_player_id) if x_player_id else None
+        if player is None or player.room_id != room.id:
+            raise HTTPException(404, "Hmm, we can’t find you in that game.")
+        if room.status != "lobby":
+            raise HTTPException(409, "You can change your look until the game starts.")
+        account = host_from_token(db, credentials.credentials) if credentials else None
+        if body.avatar in CATALOG and body.avatar not in allowed_skins(db, account):
+            raise HTTPException(403, "That skin isn’t unlocked yet. Get it in the Shop.")
+        player.avatar = body.avatar
+        room_id, nickname = room.id, player.nickname
+        db.commit()
+    await live.broadcast(room_id, {"type": "player_avatar", "nickname": nickname, "avatar": body.avatar})
+    return {"avatar": body.avatar}
 
 
 @router.get("/{pin}")
@@ -164,7 +188,11 @@ async def start(pin: str, host: Host = Depends(current_host)):
             if modes.is_mode(room.mode):
                 room.mode_state = modes.on_start(room, live.players_of(db, room), len(live.questions_of(db, room)))
             db.commit()
-        await live.begin_question(room_id)
+        if modes.is_mode(room.mode):
+            import paced
+            await paced.start(room_id)             # every player gets their own first question
+        else:
+            await live.begin_question(room_id)
     return {"status": "question", "current_question_index": 0}
 
 
@@ -181,6 +209,8 @@ async def next_question(pin: str, host: Host = Depends(current_host)):
         await live.settle_round(room_id)      # open picks are made for slow players, waves attack, and so on
         with SessionLocal() as db:
             room = hosted_room(db, pin, host)
+            if modes.is_mode(room.mode):
+                raise HTTPException(409, "In this mode players move on by themselves.")
             # "question" with no timer means the server restarted mid-question
             stranded = room.status == "question" and room_id not in live.open_questions
             if room.status != "reveal" and not stranded:

@@ -1,0 +1,46 @@
+/* One look per game mode, shared by the host's screens (create.html) and the players' phones (index.html).
+   <body data-mode="..."> is set once a mode is known: classic has no entry, so it keeps the default purple. */
+body[data-mode=blitz_racer]{--t-bg:repeating-linear-gradient(-45deg,rgba(255,255,255,.05) 0 14px,transparent 14px 28px),linear-gradient(180deg,#111827,#1F2937 60%,#374151);--t-layer:#0B1220;--t-fg:#fff;--t-accent:#FACC15;--t-on:#111827;--t-card:#1F2937;--t-card-fg:#fff;--t-border:2px solid #FACC15;--t-edge:#B45309;--t-font:"Arial Black","Helvetica Neue",Impact,sans-serif;--t-r:6px}
+body[data-mode=crypto_crunch]{--t-bg:repeating-linear-gradient(0deg,rgba(57,255,20,.05) 0 1px,transparent 1px 3px),radial-gradient(900px 500px at 50% 0,rgba(57,255,20,.2),transparent 70%),#020A03;--t-layer:#020A03;--t-fg:#39FF14;--t-accent:#39FF14;--t-on:#020A03;--t-card:#04140A;--t-card-fg:#39FF14;--t-border:1px solid #39FF14;--t-edge:#0B6B2B;--t-font:ui-monospace,"SF Mono",Menlo,Consolas,monospace;--t-r:6px;--t-glow:0 0 8px rgba(57,255,20,.6)}
+body[data-mode=fishy_blob]{--t-bg:radial-gradient(circle at 20% 80%,rgba(255,255,255,.08) 0 3px,transparent 4px) 0 0/90px 90px,radial-gradient(circle at 70% 40%,rgba(255,255,255,.07) 0 5px,transparent 6px) 0 0/140px 140px,linear-gradient(180deg,#0EA5E9,#0369A1 45%,#0C1F4A);--t-layer:#06274A;--t-fg:#fff;--t-accent:#FDE047;--t-on:#0C1F4A;--t-card:rgba(255,255,255,.92);--t-card-fg:#0C4A6E;--t-border:3px solid #7DD3FC;--t-edge:#0369A1;--t-font:"Trebuchet MS","Avenir Next",system-ui,sans-serif;--t-r:26px}
+body[data-mode=gold_rush]{--t-bg:repeating-linear-gradient(90deg,rgba(0,0,0,.08) 0 2px,transparent 2px 46px),linear-gradient(180deg,#451A03,#78350F 55%,#92400E);--t-layer:#2A1002;--t-fg:#FEF3C7;--t-accent:#FBBF24;--t-on:#451A03;--t-card:#FEF3C7;--t-card-fg:#451A03;--t-border:3px solid #B45309;--t-edge:#7C2D12;--t-font:Georgia,"Palatino Linotype",serif;--t-r:10px}
+body[data-mode=tower_defense]{--t-bg:repeating-linear-gradient(0deg,rgba(0,0,0,.12) 0 2px,transparent 2px 36px),repeating-linear-gradient(90deg,rgba(0,0,0,.1) 0 2px,transparent 2px 72px),linear-gradient(180deg,#14532D,#1F2937);--t-layer:#0F1F17;--t-fg:#ECFDF5;--t-accent:#86EFAC;--t-on:#052E16;--t-card:#D6D3D1;--t-card-fg:#1C1917;--t-border:4px solid #57534E;--t-edge:#44403C;--t-font:"Palatino Linotype",Palatino,Georgia,serif;--t-r:4px}
+body[data-mode=cafe_rush]{--t-bg:radial-gradient(rgba(255,255,255,.04) 1px,transparent 1.5px) 0 0/14px 14px,linear-gradient(160deg,#2B1810,#4A2C1A);--t-layer:#24140D;--t-fg:#FDF2E3;--t-accent:#F9A8D4;--t-on:#3B1D12;--t-card:#FFF7EB;--t-card-fg:#4A2C1A;--t-border:3px dashed #D6A77A;--t-edge:#9A6B3F;--t-font:"Marker Felt","Chalkboard SE","Comic Sans MS",cursive;--t-r:18px}
+body[data-mode=boss_brawl]{--t-bg:radial-gradient(700px 400px at 50% 110%,rgba(249,115,22,.55),transparent 70%),linear-gradient(180deg,#0A0A0A,#450A0A);--t-layer:#150404;--t-fg:#FFEDD5;--t-accent:#F97316;--t-on:#1A0505;--t-card:#2A0A0A;--t-card-fg:#FFEDD5;--t-border:2px solid #F97316;--t-edge:#7C2D12;--t-font:Impact,"Arial Black",sans-serif;--t-r:4px;--t-glow:0 0 12px rgba(249,115,22,.7)}
+body[data-mode=last_blob]{--t-bg:radial-gradient(circle at 25% 30%,rgba(255,255,255,.14) 0 30px,transparent 32px),radial-gradient(circle at 75% 65%,rgba(255,255,255,.1) 0 50px,transparent 52px),linear-gradient(160deg,#312E81,#6D28D9 60%,#BE185D);--t-layer:#1E1B4B;--t-fg:#fff;--t-accent:#F0ABFC;--t-on:#3B0764;--t-card:rgba(255,255,255,.95);--t-card-fg:#3B0764;--t-border:3px solid #F0ABFC;--t-edge:#6D28D9;--t-font:"Avenir Next Rounded","Nunito","Varela Round",system-ui,sans-serif;--t-r:30px}
+body[data-mode=team_battle]{--t-bg:linear-gradient(115deg,#7F1D1D 0 49.5%,#fff 49.5% 50.5%,#1E3A8A 50.5%);--t-layer:linear-gradient(115deg,#450A0A 0 49.5%,#fff 49.5% 50.5%,#172554 50.5%);--t-fg:#fff;--t-accent:#FDE047;--t-on:#1B1033;--t-card:rgba(15,15,35,.88);--t-card-fg:#fff;--t-border:2px solid #fff;--t-edge:#000;--t-font:Impact,"Arial Black",sans-serif;--t-r:8px}
+
+/* ---- the teacher's screens (not the blitz racer track, which has its own scene) ---- */
+body[data-mode] .stage:not(#race){background:var(--t-bg);color:var(--t-fg);font-family:var(--t-font,inherit)}
+body[data-mode] .stage:not(#race) .blob{display:none}
+body[data-mode] .stage:not(#race) :is(h1,h2,#pin,.counter b,.verdict){font-family:var(--t-font,inherit);color:var(--t-accent);text-shadow:var(--t-glow,none)}
+body[data-mode] .stage:not(#race) :is(.join-info p,.modeinfo,#need){color:var(--t-fg)}
+body[data-mode] .stage:not(#race) .counter{background:var(--t-card);color:var(--t-card-fg);border:var(--t-border);border-radius:var(--t-r)}
+body[data-mode] .stage:not(#race) :is(.player,.rank){background:var(--t-card);color:var(--t-card-fg);border:var(--t-border);border-radius:var(--t-r);box-shadow:0 4px 0 var(--t-edge)}
+body[data-mode] .stage:not(#race) .rank.you{background:var(--t-accent);color:var(--t-on)}
+body[data-mode] .stage:not(#race) .tile{border-radius:var(--t-r);font-family:var(--t-font,inherit)}
+body[data-mode] .stage:not(#race) .btn.lime,body[data-mode] #hostbar .btn.lime{background:var(--t-accent);color:var(--t-on);border-radius:var(--t-r);box-shadow:0 5px 0 var(--t-edge)}
+body[data-mode] .qr{border-radius:var(--t-r);border:var(--t-border)}
+body[data-mode] #mfeed li,body[data-mode] #mbar{background:var(--t-card);color:var(--t-card-fg);border:var(--t-border);border-radius:var(--t-r);font-family:var(--t-font,inherit)}
+body[data-mode=crypto_crunch] .stage:not(#race) :is(.player,.rank,.counter){text-shadow:var(--t-glow)}
+
+/* ---- the players' phones ---- */
+body[data-mode] .pad{background:var(--t-bg);font-family:var(--t-font,inherit)}
+body[data-mode] .pad .pq{background:var(--t-card);color:var(--t-card-fg);border:var(--t-border);border-radius:var(--t-r);font-family:var(--t-font,inherit);box-shadow:0 4px 0 var(--t-edge)}
+body[data-mode] .pad .shapes button{border-radius:var(--t-r)}
+body[data-mode] .pad .sent,body[data-mode] .pad .who{color:var(--t-fg)}
+body[data-mode] .card.join{background:var(--t-layer);color:var(--t-fg);border:var(--t-border);border-radius:var(--t-r);font-family:var(--t-font,inherit)}
+body[data-mode] .card.join :is(h2,.name){color:var(--t-accent);font-family:var(--t-font,inherit)}
+body[data-mode] .card.join :is(p:not(.msg),label,.back){color:var(--t-fg)}
+body[data-mode] .card.join .btn.go{background:var(--t-accent);color:var(--t-on);box-shadow:0 5px 0 var(--t-edge);border-radius:var(--t-r)}
+/* pick panels, result cards, status pill and toasts */
+body[data-mode] #mlayer{background:var(--t-layer);color:var(--t-fg);font-family:var(--t-font,inherit)}
+body[data-mode] #mlayer :is(h2,.msub,.mtap){color:var(--t-accent);font-family:var(--t-font,inherit)}
+body[data-mode] #mlayer .mopt{background:var(--t-card);color:var(--t-card-fg);border:var(--t-border);border-radius:var(--t-r);box-shadow:0 6px 0 var(--t-edge);font-family:var(--t-font,inherit)}
+body[data-mode] #mlayer .mopt b{font-family:var(--t-font,inherit)}
+body[data-mode] #mlayer .mres{background:var(--t-card);color:var(--t-card-fg);border:var(--t-border);border-radius:var(--t-r);box-shadow:0 8px 0 var(--t-edge)}
+body[data-mode] #mlayer .mres :is(h2,p){color:var(--t-card-fg)}
+body[data-mode] #mhud{background:var(--t-card);color:var(--t-card-fg);border:var(--t-border);border-radius:var(--t-r);font-family:var(--t-font,inherit)}
+body[data-mode] #mtoast{background:var(--t-card);color:var(--t-card-fg);border:var(--t-border);border-radius:var(--t-r)}
+body[data-mode] #arc{stroke:var(--t-accent)}
+body[data-mode] .stage:not(#race) :is(#secs,#answered,#total){color:var(--t-accent)}

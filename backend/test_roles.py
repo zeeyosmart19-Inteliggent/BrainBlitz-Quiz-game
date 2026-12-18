@@ -106,14 +106,14 @@ def test_coins_for_the_teacher_and_each_logged_in_student(client, clock):
     client.post(f"/rooms/{pin}/end", headers=teacher)
     close(host, *sockets)
     for who in (teacher, sam, kim):
-        assert 10 <= client.get("/me", headers=who).json()["coins"] <= 20
+        assert 50 <= client.get("/me", headers=who).json()["coins"] <= 100
     game = client.get("/me/progress", headers=sam).json()["recent"][0]
     assert game["coins"] == client.get("/me", headers=sam).json()["coins"]
     assert client.get("/me/games", headers=teacher).json()["games"][0]["coins"] == client.get("/me", headers=teacher).json()["coins"]
     # the results call reports only the caller's own coins; a guest has none
     assert client.get(f"/rooms/{pin}/results", headers={"X-Player-Id": ids[0]}).json()["coins"] == game["coins"]
     assert client.get(f"/rooms/{pin}/results", headers={"X-Player-Id": ids[1]}).json()["coins"] is None
-    assert 10 <= client.get(f"/rooms/{pin}/results", headers=teacher).json()["coins"] <= 20
+    assert 50 <= client.get(f"/rooms/{pin}/results", headers=teacher).json()["coins"] <= 100
 
 
 def test_anyone_can_host_as_a_guest_and_guests_can_publish(client):

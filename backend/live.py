@@ -37,6 +37,8 @@ def forget(room_id):
     state = open_questions.pop(room_id, None)
     if state and state["timer"] is not asyncio.current_task():
         state["timer"].cancel()
+    import paced
+    paced.forget(room_id)
 
 
 async def send(websocket, event):
@@ -197,8 +199,8 @@ async def mode_action(websocket, room_id, player_id, choice):
                 return
             offer = room.mode_state["m"]["p"].get(player_id, {}).get("offer")
             # An offer exists from the moment a correct answer lands, so don't let a phone open it before the reveal
-            if not offer or (room.status in ("question",) and offer["step"] != "setup") \
-                    or (room.status == "lobby" and offer["step"] != "setup"):
+            # Self-paced rooms open the pick right after a right answer; Classic-style rooms only after the reveal
+            if not offer or (room.status == "lobby" and offer["step"] != "setup"):
                 return
             players = {p.id: p for p in players_of(db, room)}
             state, out = modes.act(room, players, player, choice)
@@ -207,6 +209,7 @@ async def mode_action(websocket, room_id, player_id, choice):
             board = leaderboard_event(room, list(players.values()))
             huds = mode_messages(room, list(players.values()))
             nick = player.nickname
+            playing = room.status == "question"
     for event in out.me:
         await send(websocket, event)
     for pid, events in out.others.items():
@@ -217,6 +220,9 @@ async def mode_action(websocket, room_id, player_id, choice):
     for event in out.host:
         await broadcast(room_id, event, host_only=True)
     await broadcast(room_id, board, host_only=True)
+    if playing:
+        import paced
+        await paced.after_pick(room_id, player_id)      # a pick done: their next question comes straight away
 
 
 def without_ids(race_over, players):
@@ -295,9 +301,19 @@ def snapshot(db, room, player):
         if modes.is_mode(room.mode):
             event["hud"] = modes.hud(room, player)
             offer = room.mode_state["m"]["p"].get(player.id, {}).get("offer")
-            if offer and (offer["step"] == "setup" or room.status == "reveal"):
+            if offer:
                 event["offer"] = modes.public_offer(offer)
+            if room.mode_state["m"]["p"].get(player.id, {}).get("done"):
+                event["done"] = True
+    elif modes.is_mode(room.mode) and room.status == "question":
+        event["paced"] = True                                   # the host's screen: show the live board
     state = open_questions.get(room.id)
+    import paced
+    mine = paced.tracks[room.id].get(player.id) if player else None
+    if mine and mine["phase"] == "question":
+        questions = questions_of(db, room)
+        left = max(mine["limit"] - (clock() - mine["started"]), 0)
+        event["question"] = question_event(questions[mine["index"]], mine["index"], len(questions), round(left, 1))
     if state:
         questions = questions_of(db, room)
         left = max(state["limit"] - (clock() - state["started"]), 0)
@@ -343,6 +359,7 @@ async def room_socket(websocket: WebSocket, pin: str):
             if host is None or host.id != room.host_id:
                 return await websocket.close(code=4401)
     room_id = room.id
+    self_paced = modes.is_mode(room.mode)
 
     async with locks[room_id]:
         # A second connection for the same player replaces the first
@@ -354,6 +371,9 @@ async def room_socket(websocket: WebSocket, pin: str):
             returning = player_id in seen[room_id]
             seen[room_id].add(player_id)
             player = set_connected(player_id, True)
+            if self_paced:
+                import paced
+                await paced.resume(room_id, player_id)
         with SessionLocal() as db:
             current = db.get(GameRoom, room_id)
             await send(websocket, snapshot(db, current, db.get(Player, player_id) if player_id else None))
@@ -377,7 +397,11 @@ async def room_socket(websocket: WebSocket, pin: str):
             if (player_id and isinstance(message, dict)
                     and message.get("type") == "answer_submitted"
                     and connections[room_id].get(websocket) == player_id):
-                await submit_answer(websocket, room_id, player_id, message.get("chosen_index"))
+                if self_paced:
+                    import paced
+                    await paced.submit(websocket, room_id, player_id, message.get("chosen_index"))
+                else:
+                    await submit_answer(websocket, room_id, player_id, message.get("chosen_index"))
             elif (player_id and isinstance(message, dict) and message.get("type") == "mode_action"
                     and connections[room_id].get(websocket) == player_id):
                 await mode_action(websocket, room_id, player_id, message.get("choice"))

@@ -9,12 +9,13 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from auth import bearer, current_host, host_from_token
+import modes
 from blitz_racer import rank_players
 from db import get_db
 from models import AnswerLog, GameResult, GameRoom, Host, Player, Question, Quiz
 
 router = APIRouter()
-COINS_MIN, COINS_MAX = 10, 20
+COINS_MIN, COINS_MAX = 50, 100
 
 
 def percent(part, whole):
@@ -44,7 +45,12 @@ def archive(db, room):
     questions = list(db.scalars(select(Question).where(Question.quiz_id == room.quiz_id)
                                 .order_by(Question.position)))
     # Only questions that were actually closed count. One cut off mid-answer doesn't.
-    closed = room.current_question_index + (1 if room.status == "reveal" else 0)
+    paced = modes.is_mode(room.mode)       # self-paced: every player has their own progress ("qi" = questions finished)
+    progress = room.mode_state["m"]["p"] if paced else {}
+    if paced:
+        closed = max((s.get("qi", 0) for s in progress.values()), default=0)
+    else:
+        closed = room.current_question_index + (1 if room.status == "reveal" else 0)
     asked = questions[:closed]
     players = list(db.scalars(select(Player).where(Player.room_id == room.id).order_by(Player.nickname_key)))
     log = {(a.player_id, a.question_id): a for a in
@@ -52,7 +58,8 @@ def archive(db, room):
 
     rows = []
     for rank, player in enumerate(rank_players(room, players), 1):
-        mine = [(i, q) for i, q in enumerate(asked) if i >= player.joined_index]
+        reached = progress.get(player.id, {}).get("qi", 0)
+        mine = [(i, q) for i, q in enumerate(asked) if (i < reached if paced else i >= player.joined_index)]
         scored = streak = best = correct = fast = 0
         for _, question in mine:
             if question.type == "poll":
@@ -74,7 +81,7 @@ def archive(db, room):
 
     report = []
     for index, question in enumerate(asked):
-        eligible = [p for p in players if p.joined_index <= index]
+        eligible = [p for p in players if (progress.get(p.id, {}).get("qi", 0) > index if paced else p.joined_index <= index)]
         answers = [log[(p.id, question.id)] for p in eligible if (p.id, question.id) in log]
         right = sum(a.points_awarded > 0 for a in answers)
         poll = question.type == "poll"
@@ -86,11 +93,22 @@ def archive(db, room):
                        "votes": [sum(a.chosen_index == i for a in answers)
                                  for i in range(len(question.answers))]})
 
-    # Coins for finishing a game: 10 to 20 each, once, to the teacher and to every logged-in student.
+    # Coins for finishing a game: 50 to 100, once per account. A student's coins follow their place
+    # (1st gets 100, last gets 50); the teacher gets a random 50 to 100 for hosting.
     # (This runs once per room: game_results.room_id is unique, so a second try would roll back.)
     coins = {}
-    for account_id in {p.account_id for p in players if p.account_id} | {room.host_id}:
-        coins[str(account_id)] = COINS_MIN + secrets.randbelow(COINS_MAX - COINS_MIN + 1)
+    best_rank = {}
+    account_of = {p.id: p.account_id for p in players}
+    for row in rows:
+        account_id = account_of[row["player_id"]]
+        if account_id:
+            best_rank[account_id] = min(best_rank.get(account_id, row["rank"]), row["rank"])
+    spread = COINS_MAX - COINS_MIN
+    for account_id in set(best_rank) | {room.host_id}:
+        if account_id in best_rank and len(players) > 1:
+            coins[str(account_id)] = COINS_MAX - round(spread * (best_rank[account_id] - 1) / (len(players) - 1))
+        else:
+            coins[str(account_id)] = COINS_MIN + secrets.randbelow(spread + 1)
         db.get(Host, account_id).coins += coins[str(account_id)]
 
     quiz = db.get(Quiz, room.quiz_id)

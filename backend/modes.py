@@ -135,7 +135,7 @@ def start_state(mode):
 
 
 def _pstate(mode, ms, rng):
-    p = {"v": 0, "offer": None, "out": False}
+    p = {"v": 0, "offer": None, "out": False, "qi": 0, "done": False}   # qi: questions finished (self-paced play)
     if mode == "crypto_crunch":
         p.update(password=None, shield=0)
     elif mode == "fishy_blob":
@@ -181,6 +181,7 @@ def on_start(room, players, question_count, rng=random):
         st = ms["m"]["p"].setdefault(p.id, _pstate(room.mode, ms, rng))
         if room.mode == "crypto_crunch" and not st["password"]:
             st["password"], st["offer"] = make_passwords(rng, 1)[0], None
+    ms["m"]["total"] = question_count
     if room.mode == "boss_brawl":
         top = max(120, round(24 * len(players) * question_count))
         ms["m"]["boss"] = {"hp": top, "max": top}
@@ -225,11 +226,15 @@ def extra(room, player_id):
     st = room.mode_state.get("m", {}).get("p", {}).get(player_id)
     if st is None:
         return ""
+    bits = []
     if room.mode in ("tower_defense", "last_blob"):
-        return "👻" if st["out"] else _hearts(st["hearts"])
+        bits.append("👻" if st["out"] else _hearts(st["hearts"]))
     if room.mode == "team_battle":
-        return TEAMS[st["team"]]
-    return ""
+        bits.append(TEAMS[st["team"]])
+    total = room.mode_state["m"].get("total")
+    if total:                                      # self-paced: how far along each player is
+        bits.append("🏁" if st.get("done") else f"{min(st.get('qi', 0) + 1, total)}/{total}")
+    return " ".join(bits)
 
 
 def board_info(room, players):

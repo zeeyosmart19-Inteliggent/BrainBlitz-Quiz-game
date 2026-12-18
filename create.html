@@ -752,6 +752,7 @@ legend{font-weight:700;font-size:.9rem;margin-bottom:10px}
   <button class="btn lime" type="button" id="skip" aria-label="Skip to the next step">Skip ⏭</button>
 </div>
 
+<link rel="stylesheet" href="themes.css">
 <script src="pack-mascots.js"></script><script src="skins.js"></script><script src="modes-ui.js"></script>
 <script>
 const $ = id => document.getElementById(id);
@@ -1102,6 +1103,8 @@ function renderLibrary(list = library){
 /* ---------- Screens ---------- */
 let gameState = 'editor';   // 'editor' | 'library' | 'lobby' | 'race' | 'question' | 'reveal' | 'feedback' | 'leaderboard' | 'results' | 'raceResults'
 function setState(next){
+  // every game mode has its own look on the host's screens (themes.css); the editor stays plain
+  document.body.dataset.mode = ['editor', 'library'].includes(next) || gameMode === 'classic' ? '' : gameMode;
   gameState = next;
   const building = next === 'editor' || next === 'library';
   document.querySelector('header').hidden = !building;

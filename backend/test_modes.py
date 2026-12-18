@@ -263,14 +263,33 @@ def play_round(client, clock, mode, extra_quiz=None):
     return headers, pin, host, phones
 
 
+@pytest.fixture(autouse=True)
+def quick_pauses(monkeypatch):
+    import paced
+    monkeypatch.setattr(paced, "PAUSE_RIGHT", .05)
+    monkeypatch.setattr(paced, "PAUSE_WRONG", .05)
+
+
+def resolve(sock):
+    """Reads events until the next question arrives, making any pick that is offered along the way."""
+    for _ in range(30):
+        event = sock.receive_json()
+        if event["type"] == "mode_offer":
+            sock.send_json({"type": "mode_action", "choice": 0})
+        if event["type"] == "question_shown":
+            return event
+    raise AssertionError("no next question")
+
+
 @pytest.mark.parametrize("mode", [m for m in modes.MODES])
-def test_a_round_in_every_mode(client, clock, mode):
+def test_self_paced_game_in_every_mode(client, clock, mode):
+    """Right answer, pick, and the next question comes by itself: nobody waits for the class or the host."""
     headers, pin, host, phones = play_round(client, clock, mode)
     (ann, ann_state), (ben, ben_state) = phones["Ann"], phones["Ben"]
     if mode == "crypto_crunch":
         assert ann_state["offer"]["step"] == "setup"
         assert len(ann_state["offer"]["options"]) == 5 and "hidden" not in ann_state["offer"]
-        ann.send_json({"type": "mode_action", "choice": "dragon"})     # typed passwords are no longer accepted
+        ann.send_json({"type": "mode_action", "choice": "dragon"})     # typed passwords are not accepted
         ann.send_json({"type": "mode_action", "choice": 2})
         until(ann, "mode_result")
         ben.send_json({"type": "mode_action", "choice": 0})
@@ -278,50 +297,64 @@ def test_a_round_in_every_mode(client, clock, mode):
     else:
         assert "offer" not in ann_state
     assert client.post(f"/rooms/{pin}/start", headers=headers).status_code == 200
-    until(ann, "question_shown")
+    assert until(host, "paced_start")["total"] == 2
+    first = until(ann, "question_shown")
+    assert first["index"] == 0 and until(ben, "question_shown")["index"] == 0
     clock.now += 1
-    ann.send_json({"type": "mode_action", "choice": 0})                   # can't pick before answering
+    ann.send_json({"type": "mode_action", "choice": 0})                   # nothing to pick before answering
     ann.send_json({"type": "answer_submitted", "chosen_index": 1})
-    ben.send_json({"type": "answer_submitted", "chosen_index": 0})
-    reveal = until(ann, "reveal")
-    assert reveal["correct_index"] == 1
-    offer = until(ann, "mode_offer")                                       # only the right answer gets a pick
+    result = until(ann, "paced_result")                                   # told at once, no reveal to wait for
+    assert result["correct"] is True and result["correct_index"] == 1 and result["points"] > 0
+    offer = until(ann, "mode_offer")
     assert len(offer["options"]) >= 2 and "hidden" not in offer
     ann.send_json({"type": "mode_action", "choice": 0})
-    first = until(ann, "mode_result")
-    assert first["title"] and first["tone"] in ("good", "bad", "epic")
-    hud = until(ann, "mode_hud")
-    assert modes.MODES[mode][2] in hud["line"] or mode in ("tower_defense", "last_blob", "team_battle")
+    assert resolve(ann)["index"] == 1                                     # Ann moves on while Ben hasn't answered
+    ben.send_json({"type": "answer_submitted", "chosen_index": 0})
+    assert until(ben, "paced_result")["correct"] is False
+    assert resolve(ben)["index"] == 1                                     # a wrong answer moves on too, no offer
     board = until(host, "leaderboard")
     assert board["unit"] == modes.UNITS[mode]
-    assert client.post(f"/rooms/{pin}/next", headers=headers).status_code == 200
-    # Ben, who answered wrong, never got an offer
-    seen = []
-    ben.send_json({"type": "mode_action", "choice": 0})
-    # and the totals add up in the results
-    until(ann, "question_shown")
+    assert client.post(f"/rooms/{pin}/next", headers=headers).status_code == 409   # the host doesn't drive these
     clock.now += 1
-    for s, pick in ((ann, 1), (ben, 1)):
-        s.send_json({"type": "answer_submitted", "chosen_index": pick})
-    until(host, "reveal")
-    assert client.post(f"/rooms/{pin}/next", headers=headers).status_code == 200
+    ann.send_json({"type": "answer_submitted", "chosen_index": 1})
+    ben.send_json({"type": "answer_submitted", "chosen_index": 1})
+    for sock in (ann, ben):
+        for _ in range(30):                                               # picks, then the finish line
+            event = sock.receive_json()
+            if event["type"] == "mode_offer":
+                sock.send_json({"type": "mode_action", "choice": 0})
+            if event["type"] in ("player_finished", "game_over"):      # the boss can fall before the last question
+                break
+        else:
+            raise AssertionError("never finished")
+    over = until(host, "game_over")                                       # everyone done: the game ends by itself
     results = client.get(f"/rooms/{pin}/results", headers=headers)
-    assert results.status_code in (200, 404)
+    assert results.status_code == 200 and results.json()["game_result_id"] == over["game_result_id"]
+    assert len(results.json()["leaderboard"]) == 2
+    if mode != "boss_brawl":                                              # (the boss can fall before the last question)
+        assert all(row["scored"] == 2 for row in results.json()["leaderboard"])
 
 
-def test_phones_cannot_open_a_pick_before_the_reveal(client, clock):
+def test_the_host_can_end_a_self_paced_game_early_and_late_players_can_join(client, clock):
     headers, pin, host, phones = play_round(client, clock, "gold_rush")
     ann, _ = phones["Ann"]
     client.post(f"/rooms/{pin}/start", headers=headers)
     until(ann, "question_shown")
+    late = client.post(f"/rooms/{pin}/join", json={"nickname": "Cy", "avatar": "🐸"})
+    assert late.status_code == 201                                        # Blooket-style: join any time
+    end = client.post(f"/rooms/{pin}/end", headers=headers)
+    assert end.status_code == 200 and end.json()["game_result_id"]
+    assert until(ann, "game_over")
+
+
+def test_a_pick_nobody_makes_is_made_for_them_and_play_goes_on(client, clock, monkeypatch):
+    import paced
+    monkeypatch.setattr(paced, "PICK_SECONDS", .1)
+    headers, pin, host, phones = play_round(client, clock, "cafe_rush")
+    ann, _ = phones["Ann"]
+    client.post(f"/rooms/{pin}/start", headers=headers)
+    until(ann, "question_shown")
+    clock.now += 1
     ann.send_json({"type": "answer_submitted", "chosen_index": 1})
-    until(ann, "answer_submitted")
-    ann.send_json({"type": "mode_action", "choice": 0})        # the reveal hasn't happened: ignored
-    with SessionLocal() as db:
-        room = db.scalar(select(GameRoom).where(GameRoom.pin == pin))
-        assert room.mode_state["m"]["p"][next(iter(room.mode_state["m"]["p"]))]["offer"] is not None
-
-
-from sqlalchemy import select  # noqa: E402
-from db import SessionLocal  # noqa: E402
-from models import GameRoom  # noqa: E402
+    until(ann, "mode_offer")
+    assert until(ann, "question_shown")["index"] == 1                     # never picked: auto-picked, next question

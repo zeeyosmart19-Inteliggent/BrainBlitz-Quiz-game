@@ -9,6 +9,7 @@
   let current = null, shown = null, board = [], order = [], final = null, raceClock = null, revealed = false;
   const rows = new Map();
   let boardInfo = null, boardUnit = '';
+  let pacedGame = false;                       // self-paced modes: the host watches a live board instead of questions
 
   /* ----- page additions ----- */
   document.head.append(el('style', {textContent: `
@@ -89,6 +90,7 @@
   function disconnect(){ const ws = socket; socket = null; ws?.close(); }
   function leave(){
     generation++;
+    pacedGame = false; $('next').hidden = false;
     const room = pin;
     pin = null;
     disconnect();
@@ -115,16 +117,28 @@
     if (roster.some(r => r.name === p.nickname)) return;
     roster.push({name: p.nickname, face: p.avatar, car: p.car});
     players = roster.length;
-    if (gameState === 'lobby') $('players').append(el('li', {className:'player'}, Skin.span(p.avatar), p.nickname));
+    if (gameState === 'lobby'){
+      const li = el('li', {className:'player'}, Skin.span(p.avatar), p.nickname);
+      li.dataset.name = p.nickname;
+      $('players').append(li);
+    }
     updateCount();
   }
   function handle(event){
     const type = event.type;
     if (type === 'state'){
       event.players.forEach(arrive);
+      if (event.paced && !pacedGame){ pacedGame = true; current = {index: 0, total: 1}; setState('leaderboard'); }
       if (event.question && current?.index !== event.question.index) ask(event.question);
     }
+    if (type === 'paced_start'){ pacedGame = true; current = {index: 0, total: event.total}; setState('leaderboard'); }
+    if (type === 'game_over' && event.game_result_id && pin) finish(event.game_result_id);
     if (type === 'player_joined') arrive(event);
+    if (type === 'player_avatar'){          // someone wore a new skin in the lobby
+      const mine = roster.find(r => r.name === event.nickname); if (mine) mine.face = event.avatar;
+      const li = [...$('players').children].find(x => x.dataset.name === event.nickname);
+      if (li) li.firstChild.replaceWith(Skin.span(event.avatar));
+    }
     if (type === 'player_reconnecting' && ['lobby', 'question', 'reveal', 'leaderboard', 'race'].includes(gameState)) note(`${event.nickname} is reconnecting…`);
     if (type === 'player_reconnected') note(`${event.nickname} is back`);
     if (type === 'question_shown') ask(event);
@@ -132,7 +146,10 @@
       $('answered').textContent = event.answered; $('total').textContent = event.players;
       $('rqCount').textContent = `${event.answered} of ${event.players} answered`;
     }
-    if (type === 'leaderboard'){ board = event.players; boardInfo = event.info || null; boardUnit = event.unit || ''; paintInfo(); }
+    if (type === 'leaderboard'){
+      board = event.players; boardInfo = event.info || null; boardUnit = event.unit || ''; paintInfo();
+      if (pacedGame && gameState === 'leaderboard') showBoard();
+    }
     if (type === 'mode_feed') feed(event);
     if (type === 'reveal') reveal(event);
     if (type === 'player_answered' && gameState === 'race'){
@@ -229,7 +246,13 @@
     $(id).addEventListener('click', e => { e.stopImmediatePropagation(); action().catch(error => note(error.message)); }, true);
   }
   instead('start', () => api(`/rooms/${pin}/start`, {method:'POST'}));
-  ['endGame', 'closeRace', 'closeLobby'].forEach(id => $(id).addEventListener('click', leave, true));
+  ['closeRace', 'closeLobby'].forEach(id => $(id).addEventListener('click', leave, true));
+  // Ending a self-paced game early still shows the podium and the report
+  $('endGame').addEventListener('click', async e => {
+    if (!pacedGame) return leave();
+    e.stopImmediatePropagation();
+    try { await finish((await api(`/rooms/${pin}/end`, {method:'POST'})).game_result_id); } catch (error) { note(error.message); }
+  }, true);
 
   /* ----- questions ----- */
   function ask(event){
@@ -296,6 +319,7 @@
     later(() => setState('leaderboard'), 3500);
   };
   showBoard = () => {
+    if (pacedGame) $('next').hidden = true;
     const after = board.map(b => {
       let p = rows.get(b.nickname);
       if (!p){
@@ -312,13 +336,13 @@
     const paint = () => before.forEach(p => p.row.querySelector('.pts').textContent = p.shown.toLocaleString('en') + (boardUnit && boardUnit !== 'pts' ? ' ' + boardUnit : ''));
     paint(); placeRows(before);
     later(() => { before.forEach(p => p.shown = p.score); paint(); placeRows(after); order = after; }, 700);
-    const last = current.index === current.total - 1;
+    const last = !pacedGame && current.index === current.total - 1;
     $('pause').hidden = $('skip').hidden = true;
     $('ranksText').replaceChildren(...after.slice(0, 5).map(p => el('li', {textContent: `${p.name}, ${p.score} ${boardUnit || 'points'}`})));
     $('mine-rank').textContent = `${after.length} players`;
-    $('boardTitle').textContent = last ? '🏆 Final Top 5' : 'Top 5';
+    $('boardTitle').textContent = pacedGame ? '🏁 Live leaderboard' : last ? '🏆 Final Top 5' : 'Top 5';
     $('next').textContent = last ? 'See final results' : 'Next question';
-    setTimeout(() => $('boardTitle').focus());
+    if (!pacedGame) setTimeout(() => $('boardTitle').focus());
   };
   async function next(){
     const reply = await api(`/rooms/${pin}/next`, {method:'POST'});
@@ -373,7 +397,7 @@
   async function finish(id){
     const results = await api(`/rooms/${pin}/results`);
     const report = await api(`/results/${id}/report`);
-    pin = null; disconnect(); clearInterval(raceClock); boardInfo = null; mfeed.replaceChildren(); syncPanels();
+    pin = null; pacedGame = false; $('next').hidden = false; disconnect(); clearInterval(raceClock); boardInfo = null; mfeed.replaceChildren(); syncPanels();
     final = {id, results, report};
     setState('results');
   }
