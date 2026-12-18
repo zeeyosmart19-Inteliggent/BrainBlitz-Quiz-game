@@ -169,7 +169,7 @@ def test_joining_and_starting(client):
     assert [p["nickname"] for p in room["players"]].count("Cat") == 1
     assert ids[0] not in str(room)
     assert client.post(f"/rooms/{pin}/start", headers=headers).status_code == 200
-    assert join("Late").status_code == 409
+    assert join("Late").status_code == 201        # Classic takes late joiners, like Kahoot
 
 
 def test_blitz_late_joiner_gets_a_car_and_starts_at_zero(client):
@@ -323,3 +323,12 @@ def test_strangers_cannot_connect(client, hello):
         socket.send_json(hello)
         with pytest.raises(WebSocketDisconnect):
             socket.receive_json()
+
+
+def test_modes_with_setup_close_when_the_game_starts(client):
+    headers = account(client)
+    quiz = make_quiz(client, headers, [question()])
+    pin = client.post("/rooms", headers=headers, json={"quiz_id": quiz, "mode": "crypto_crunch"}).json()["pin"]
+    assert client.post(f"/rooms/{pin}/join", json={"nickname": "Ann", "avatar": "🐒"}).status_code == 201
+    assert client.post(f"/rooms/{pin}/start", headers=headers).status_code == 200
+    assert client.post(f"/rooms/{pin}/join", json={"nickname": "Late", "avatar": "🐒"}).status_code == 409

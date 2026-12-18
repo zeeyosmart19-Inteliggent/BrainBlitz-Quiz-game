@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script>if (/[?&]pin=\d{6}/.test(location.search)) document.documentElement.classList.add('joining');</script>
 <script>
 (() => {
   let saved = null;
@@ -317,6 +318,8 @@ footer{background:var(--night);color:var(--on-dark);padding:56px 0 32px;font-siz
 .shapes button i{font-style:normal;font-size:1em;line-height:1}
 .shapes button .t{font:800 clamp(1.2rem,5.6vw,2rem)/1.15 var(--display);max-height:100%;overflow:hidden}
 .shapes button .t:empty{display:none}
+.shapes button[hidden]{display:none}
+.shapes:has(button:nth-child(3)[hidden]){grid-template-rows:minmax(0,1fr)}
 .pad.has-text .shapes button i{font-size:min(10vw,9vh)}
 .shapes button:hover{filter:brightness(1.07)}
 .shapes button:active{scale:.96;box-shadow:inset 0 -2px 0 var(--edge)}
@@ -382,7 +385,8 @@ body{background:linear-gradient(135deg,#6D28D9,#A21CAF 55%,#DB2777) fixed}
 .block h2,.block .sub,.alt h2,.alt .sub{color:#fff}
 footer{background:linear-gradient(120deg,#3B0764,#86198F 70%,#BE185D)}
 .card.join,:root[data-theme="dark"] .card.join{background:linear-gradient(160deg,#3B1180,#7E1D8F);color:#fff}
-.card.join .sub,.card.join label{color:#F5E9FF}
+.card.join .sub,.card.join label,.card.join p:not(.msg):not(.name){color:#F5E9FF}
+.card.join .back,.card.join .name{color:#fff}
 .boxes input{background:#fff;color:#1B1033;border-color:#F0ABFC}
 .btn.go{background:linear-gradient(90deg,#7C3AED,#DB2777);--edge:#86198F}
 /* ---- Answer screen: alive, colourful, animated ---- */
@@ -441,6 +445,11 @@ footer{background:linear-gradient(120deg,#3B0764,#86198F 70%,#BE185D)}
 .mcard .how{margin-top:auto;padding-top:10px;font-size:.92rem;opacity:.95;border-top:2px dashed rgba(255,255,255,.35)}
 .mcard .play{align-self:flex-start;margin-top:8px;padding:8px 18px;border-radius:12px;background:#fff;color:#1B1033;font:800 1rem var(--display);box-shadow:0 4px 0 rgba(0,0,0,.2)}
 .mcard .new{position:absolute;top:14px;right:14px;padding:3px 12px;border-radius:99px;background:#A3E635;color:#1B1033;font:800 .78rem var(--display);text-transform:uppercase;letter-spacing:.04em}
+
+/* Opened from a QR code or link with ?pin=: just the join card, like Kahoot and Blooket */
+html.joining main>section:not(.hero),html.joining footer,html.joining .hero .wrap>div:first-child,html.joining header nav .links,html.joining #menu{display:none}
+html.joining .hero{min-height:calc(100svh - 72px);display:grid;align-items:center;padding-block:24px}
+html.joining .hero-grid{grid-template-columns:minmax(0,460px);justify-content:center}
 </style>
 </head>
 <body>
@@ -452,7 +461,7 @@ footer{background:linear-gradient(120deg,#3B0764,#86198F 70%,#BE185D)}
       <span>BrainBlitz</span>
     </a>
     <ul class="links" id="links">
-      <li><a href="discover.html">Discover</a></li>
+      <li><a href="discover.html">Discovery</a></li>
       <li><a href="#modes">Game Modes</a></li>
       <li><a href="#teachers">For Teachers</a></li>
       <li><a href="create.html">Create Quiz</a></li>
@@ -648,7 +657,7 @@ footer{background:linear-gradient(120deg,#3B0764,#86198F 70%,#BE185D)}
       <nav aria-label="Footer">
         <a href="#modes">Game Modes</a>
         <a href="#trending">Trending</a>
-        <a href="#discover">Discover</a>
+        <a href="#discover">Discovery</a>
         <a href="#teachers">For Teachers</a>
         <a href="create.html">Create Quiz</a>
       </nav>
@@ -724,6 +733,7 @@ digits.forEach((box, i) => {
 
 $('pinForm').addEventListener('submit', e => {
   e.preventDefault();
+  if (window.BRAINBLITZ_API) return;      // online, online-player.js handles joining
   const pin = digits.map(d => d.value).join('');
   // Demo PINs for the two "can't join" states
   if (pin === '100000'){ pinError(''); return go(4); }   // full
@@ -797,7 +807,7 @@ addEventListener('load', async () => {
 
 $('avatarForm').addEventListener('submit', e => {
   e.preventDefault();
-  if (!picked) return;
+  if (!picked || window.BRAINBLITZ_API) return;      // online, online-player.js handles joining
   Skin.fill($('me'), picked); Skin.remember(picked);
   $('myName').textContent = nick.value.trim();
   go(3);

@@ -66,12 +66,15 @@ def test_never_shows_emails_and_unnamed_teachers_are_generic(client):
     assert titles(client, "secret") == []                           # can't search by email either
 
 
-def test_full_quiz_is_for_logged_in_teachers_only(client):
+def test_everyone_can_see_a_public_quiz_but_only_teachers_get_the_answers(client):
     rivera, _ = sign_up(client, "r@example.com", "teacher", "Ms Rivera")
     chen, _ = sign_up(client, "c@example.com", "teacher", "Mr Chen")
     student, _ = sign_up(client, "s@example.com", "student", "Sam")
     public, private = publish(client, rivera, "Open"), publish(client, rivera, "Closed", "private")
     assert client.get(f"/discover/{public}", headers=chen).json()["questions"][0]["correct_index"] == 1
-    assert client.get(f"/discover/{public}").status_code == 401
-    assert client.get(f"/discover/{public}", headers=student).status_code == 403
+    for who in ({}, student):                                       # logged out, or a student
+        seen = client.get(f"/discover/{public}", headers=who)
+        assert seen.status_code == 200 and seen.json()["teacher"] == "Ms Rivera"
+        assert seen.json()["questions"][0]["text"] and "correct_index" not in seen.json()["questions"][0]
     assert client.get(f"/discover/{private}", headers=chen).status_code == 404
+    assert client.get(f"/discover/{private}").status_code == 404

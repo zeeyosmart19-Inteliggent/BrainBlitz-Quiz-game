@@ -130,7 +130,7 @@ document.querySelectorAll('input[name=role]').forEach(r => r.addEventListener('c
 function done(login){
   BB.save(login);
   const next = params.get('next');
-  const allowed = {teacher: ['discover.html', 'create.html'], student: ['student.html', 'index.html']};
+  const allowed = {teacher: ['discover.html', 'create.html'], student: ['student.html', 'index.html', 'discover.html']};
   location.href = allowed[login.role].includes(next) ? next : BB.home(login.role);
 }
 $('f').addEventListener('submit', async e => {

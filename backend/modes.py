@@ -77,8 +77,42 @@ def catch_fish(spot, frac, rng):
 
 # ---------------------------------------------------------------- choices
 
-PASSWORDS = ["dragon", "pixel", "ninja", "turbo", "matrix", "cipher", "falcon", "comet", "neon", "viper",
-             "glitch", "quantum", "rocket", "zebra", "pirate", "cosmic", "bandit", "shadow", "sparky", "mango"]
+HACK_WORDS = ["root", "ghost", "cipher", "matrix", "neon", "viper", "glitch", "quantum", "shadow", "rogue", "packet",
+              "daemon", "kernel", "proxy", "byte", "trojan", "zero", "phantom", "cobra", "laser", "pixel", "nova",
+              "spectre", "binary", "null", "void", "firewall", "botnet", "pwn", "sudo", "stack", "cache", "ninja"]
+HEX_WORDS = ["DEADBEEF", "C0FFEE", "BADC0DE", "FACADE", "B16B00B5", "D15EA5E", "CAFEBABE", "FEEDFACE", "1337C0DE",
+             "DEADC0DE", "BAADF00D", "0DDBA11"]
+LEET = str.maketrans("aeiost", "431057")
+
+
+def _leet(word, rng):
+    """'viper' -> 'v1p3r', but only some letters so it stays readable."""
+    return "".join(c.translate(LEET) if rng.random() < .6 else c for c in word)
+
+
+def make_passwords(rng, count, avoid=()):
+    """Hacker-style passwords like v1p3r_byt3, 0xDEADC0DE, r00t.exe or sudo_gh0st@1337. All different."""
+    made = []
+    for _ in range(count * 40):
+        if len(made) == count:
+            break
+        a, b = rng.sample(HACK_WORDS, 2)
+        style = rng.randrange(6)
+        if style == 0:
+            word = f"{_leet(a, rng)}_{_leet(b, rng)}"
+        elif style == 1:
+            word = "0x" + rng.choice(HEX_WORDS)
+        elif style == 2:
+            word = f"{_leet(a, rng)}.{rng.choice(['exe', 'sh', 'bin', 'py', 'dll'])}"
+        elif style == 3:
+            word = f"sudo_{_leet(a, rng)}"
+        elif style == 4:
+            word = f"{_leet(a, rng)}@{rng.choice([1337, 404, 1984, 31337, 9000, 2077])}"
+        else:
+            word = f"{rng.choice(['x', 'z', 'n', 'k'])}_{_leet(a, rng)}{rng.randrange(10, 100)}"
+        if word not in made and word not in avoid:
+            made.append(word)
+    return made
 TOWERS = [("Archer", "🏹", 8), ("Cannon", "💣", 14), ("Mage", "🔮", 11), ("Frost Tower", "❄️", 9),
           ("Spike Trap", "🪤", 7), ("Dragon Nest", "🐉", 20), ("Barracks", "🛡️", 10)]
 UPGRADES = [("Espresso Machine", "☕", 10), ("Pastry Case", "🥐", 14), ("Tip Jar", "🫙", 8),
@@ -92,11 +126,6 @@ TEAM_POWERS = [("double", "✨", "Double", "Your next correct answer counts twic
                ("bank", "💰", "Bonus", "+50 points right now"),
                ("rally", "🤝", "Rally", "+20 points to every teammate")]
 TEAMS = {"red": "🔴 Red", "blue": "🔵 Blue"}
-
-
-def clean_password(text):
-    word = "".join(c for c in str(text).lower() if c.isalnum())[:12]
-    return word if len(word) >= 3 else None
 
 
 # ---------------------------------------------------------------- state
@@ -132,14 +161,17 @@ def on_join(room, player, rng=random):
     ms = deepcopy(room.mode_state)
     ms["m"]["p"][player.id] = _pstate(room.mode, ms, rng)
     if room.mode == "crypto_crunch":
-        ms["m"]["p"][player.id]["offer"] = _setup_offer()
+        taken = [q["password"] for q in ms["m"]["p"].values() if q.get("password")]
+        ms["m"]["p"][player.id]["offer"] = _setup_offer(rng, taken)
     return ms
 
 
-def _setup_offer():
-    return {"step": "setup", "title": "Pick your password", "sub": "Other players will try to hack you. "
-            "Choose something fun (3 to 12 letters or numbers) and keep it secret!",
-            "options": [], "input": {"max": 12, "placeholder": "e.g. blobfish42"}, "hidden": {}}
+def _setup_offer(rng, taken=()):
+    words = make_passwords(rng, 5, taken)
+    return {"step": "setup", "title": "> SET PASSWORD", "sub": "Hackers will try to crack you. Pick the passphrase "
+            "you'll defend. Keep it secret!",
+            "options": [{"icon": "🔑", "label": w, "sub": f"strength {rng.choice(['▮▮▮▮▯', '▮▮▮▮▮', '▮▮▮▯▯'])}"} for w in words],
+            "hidden": {"words": words}}
 
 
 def on_start(room, players, question_count, rng=random):
@@ -148,7 +180,7 @@ def on_start(room, players, question_count, rng=random):
     for p in players:
         st = ms["m"]["p"].setdefault(p.id, _pstate(room.mode, ms, rng))
         if room.mode == "crypto_crunch" and not st["password"]:
-            st["password"], st["offer"] = rng.choice(PASSWORDS), None
+            st["password"], st["offer"] = make_passwords(rng, 1)[0], None
     if room.mode == "boss_brawl":
         top = max(120, round(24 * len(players) * question_count))
         ms["m"]["boss"] = {"hp": top, "max": top}
@@ -185,7 +217,7 @@ def hud(room, player):
         bits.append("✨ x2")
     if st["out"]:
         bits.append("👻 Out (keep answering for fun!)")
-    return {"line": "  ·  ".join(bits), "out": st["out"], "name": name}
+    return {"line": "  ·  ".join(bits), "out": st["out"], "name": name, "mode": room.mode}
 
 
 def extra(room, player_id):
@@ -361,18 +393,12 @@ def act(room, players, player, choice, rng=random):
         return room.mode_state, out
     step, hidden, mode = offer["step"], offer["hidden"], room.mode
     me = player.nickname
+    if type(choice) is not int or not 0 <= choice < len(offer["options"]):
+        return room.mode_state, out
     if step == "setup":
-        word = clean_password(choice)
-        if word is None:
-            _result(out, "Too short", "Use 3 to 12 letters or numbers.", "⚠️", "bad", retry=True)
-            return room.mode_state, out
-        st["password"], st["offer"] = word, None
-        _result(out, "Password locked 🔒", "Keep it secret. Hackers will try to guess it!", "🔐", "good", quiet=True)
+        st["password"], st["offer"] = hidden["words"][choice], None
+        _result(out, "ACCESS KEY SET", "Password locked. Hackers will try to crack it!", "🔐", "good", quiet=True)
         return ms, out
-    if type(choice) is not int:
-        return room.mode_state, out
-    if not 0 <= choice < len(offer["options"]):
-        return room.mode_state, out
     st["offer"] = None
     others = {pid: s for pid, s in ms["m"]["p"].items() if pid != player.id and pid in players}
 
@@ -384,12 +410,12 @@ def act(room, players, player, choice, rng=random):
         target = players[target_id]
         decoys = [s["password"] for pid, s in others.items() if pid != target_id and s["password"]
                   and s["password"] != others[target_id]["password"]]
-        pool = [w for w in PASSWORDS if w != others[target_id]["password"]]
-        words = list(dict.fromkeys(rng.sample(decoys, min(len(decoys), 3)) + rng.sample(pool, 6)))[:3]
+        pool = make_passwords(rng, 6, [others[target_id]["password"]])
+        words = list(dict.fromkeys(rng.sample(decoys, min(len(decoys), 3)) + pool))[:3]
         words.append(others[target_id]["password"])
         rng.shuffle(words)
-        st["offer"] = {"step": "hack_guess", "title": f"Hacking {target.nickname}…",
-                       "sub": f"Which one is {target.nickname}'s password?",
+        st["offer"] = {"step": "hack_guess", "title": f"> CRACKING {target.nickname}…",
+                       "sub": f"Which one is {target.nickname}'s password? One try.",
                        "options": [{"icon": "💻", "label": w, "sub": "Try this one"} for w in words],
                        "hidden": {"target": target_id, "words": words}}
     elif step == "hack_guess":
@@ -548,7 +574,7 @@ def _open_chest(mode, ms, players, player, st, roll, others, out, rng):
             _result(out, "+20 crypto", "Nobody worth hacking yet, so you mined a little.", "🪙", "good")
         else:
             picks = rng.sample(targets, min(3, len(targets)))
-            st["offer"] = {"step": "hack_target", "title": "HACK TIME 💻", "sub": "Pick who to hack. Then guess their password!",
+            st["offer"] = {"step": "hack_target", "title": "> HACK.EXE LOADED", "sub": "Pick a target. Then crack their password!",
                            "options": [{"icon": "🎯", "label": players[pid].nickname, "sub": f"{int(others[pid]['v'])} crypto",
                                         "avatar": players[pid].avatar} for pid in picks],
                            "hidden": {"targets": picks}}
@@ -557,8 +583,6 @@ def _open_chest(mode, ms, players, player, st, roll, others, out, rng):
 # ---------------------------------------------------------------- round end
 
 def default_pick(offer, rng=random):
-    if offer["step"] == "setup":
-        return rng.choice(PASSWORDS)
     return rng.randrange(len(offer["options"]))
 
 

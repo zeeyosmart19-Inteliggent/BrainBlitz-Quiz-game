@@ -139,7 +139,7 @@
     return m;
   }
 
-  function svg(text, {dark = '#1B1038', light = '#FFFFFF', quiet = 3} = {}){
+  function svg(text, {dark = '#1B1038', light = '#FFFFFF', quiet = 4} = {}){
     const m = matrix(text), n = m.length + quiet * 2;
     let path = '';
     m.forEach((row, y) => { let x = 0; while (x < row.length){
@@ -151,7 +151,7 @@
       `<rect width="${n}" height="${n}" fill="${light}"/><path d="${path}" fill="${dark}"/></svg>`;
   }
   // Fills the lobby QR box with a code that opens the join page with the PIN filled in.
-  async function show(box, caption, pin){
+  async function show(box, caption, pin, stillWanted = () => true){
     let url;
     try {
       url = new URL('index.html', location.href);
@@ -162,10 +162,11 @@
       }
       url.search = '?pin=' + pin;
     } catch (e) { url = null; }
+    if (!stillWanted()) return;                     // the host moved on to another room while we waited
     if (!url){ box.textContent = 'QR needs the app running'; caption.textContent = ''; return; }
     box.innerHTML = svg(url.href);
     box.setAttribute('aria-label', 'QR code to join game ' + pin);
-    caption.textContent = url.host + ' · PIN ' + pin;
+    caption.textContent = '';                      // the address is never shown under the code
   }
   window.BBQR = {svg, matrix, show};
 })();

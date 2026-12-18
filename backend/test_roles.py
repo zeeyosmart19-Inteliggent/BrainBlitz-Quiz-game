@@ -114,3 +114,17 @@ def test_coins_for_the_teacher_and_each_logged_in_student(client, clock):
     assert client.get(f"/rooms/{pin}/results", headers={"X-Player-Id": ids[0]}).json()["coins"] == game["coins"]
     assert client.get(f"/rooms/{pin}/results", headers={"X-Player-Id": ids[1]}).json()["coins"] is None
     assert 10 <= client.get(f"/rooms/{pin}/results", headers=teacher).json()["coins"] <= 20
+
+
+def test_anyone_can_host_as_a_guest_and_guests_can_publish(client):
+    login = client.post("/guest").json()
+    guest = {"Authorization": f"Bearer {login['access_token']}"}
+    assert login["role"] == "teacher" and login["name"] == "Guest"
+    assert client.get("/me", headers=guest).json()["role"] == "teacher"
+    body = {"title": "Mine", "cover_color": "#112233", "visibility": "public", "questions": [question()]}
+    quiz = client.post("/quizzes", headers=guest, json=body).json()
+    assert quiz["visibility"] == "public"                          # guests can share to Discovery too
+    pin = client.post("/rooms", headers=guest, json={"quiz_id": quiz["id"]}).json()["pin"]
+    assert client.post(f"/rooms/{pin}/join", json={"nickname": "Ann", "avatar": "🐸"}).status_code == 201
+    assert client.post("/login", json={"email": client.get("/me", headers=guest).json()["email"],
+                                       "password": "anything at all"}).status_code in (401, 422)   # nobody can log in to a guest

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Discover | BrainBlitz</title>
+<title>Discovery | BrainBlitz</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -149,7 +149,7 @@ dialog .cover .big{font-size:4rem}
   <a class="create glowbtn" href="create.html"><span aria-hidden="true">✏️</span> Create</a>
   <nav aria-label="Main">
     <ul>
-      <li><button type="button" data-view="discover" aria-current="page"><span class="ico" aria-hidden="true">🧭</span>Discover</button></li>
+      <li><button type="button" data-view="discover" aria-current="page"><span class="ico" aria-hidden="true">🧭</span>Discovery</button></li>
       <li><button type="button" data-view="mine"><span class="ico" aria-hidden="true">📚</span>My Sets</button></li>
       <li><button type="button" data-view="games" id="gamesNav" hidden><span class="ico" aria-hidden="true">📊</span>My Games</button></li>
       <li><button type="button" data-view="favs"><span class="ico" aria-hidden="true">⭐</span>Favorites</button></li>
@@ -163,7 +163,7 @@ dialog .cover .big{font-size:4rem}
 <main data-fx-float data-tint="discover">
   <div class="mtop"><a class="logo" href="index.html">BrainBlitz</a><a class="create" href="create.html">✏️ Create</a></div>
   <div class="top">
-    <div><h1 id="title">Discover</h1><p class="sub" id="sub">Pick a ready-made quiz and host it in one click.</p></div>
+    <div><h1 id="title">Discovery</h1><p class="sub" id="sub">Pick a ready-made quiz and host it in one click.</p></div>
   </div>
   <form class="search" role="search" id="searchForm">
     <label class="sr" for="q">Search quizzes or teachers</label>
@@ -362,7 +362,7 @@ function render(){
     view === 'mine' ? 'Quizzes you create are saved here. Hit Create to make your first.' :
     view === 'favs' ? 'Tap the ☆ on any set to keep it here.' : 'No sets in this category yet.';
   $('cats').hidden = view === 'mine';
-  $('title').textContent = {discover:'Discover', mine:'My Sets', favs:'Favorites'}[view];
+  $('title').textContent = {discover:'Discovery', mine:'My Sets', favs:'Favorites'}[view];
   $('sub').textContent = {discover:greeting + 'Pick a ready-made quiz and host it in one click.', mine:'Quizzes you made, saved in this browser.', favs:'Your starred sets.'}[view];
   document.title = `${$('title').textContent} | BrainBlitz`;
 }
@@ -406,10 +406,9 @@ async function openCommunity(item){
   $('dTitle').textContent = item.title;
   $('dMeta').textContent = `by ${item.teacher} · ${item.question_count} questions · ▶ ${item.plays} ${item.plays === 1 ? 'play' : 'plays'} · ${item.players} players so far`;
   const isTeacher = BB.online && user && user.role === 'teacher';
-  $('dQs').replaceChildren(Object.assign(document.createElement('li'), {textContent: isTeacher ? 'Loading questions…' : 'Log in as a teacher to see the questions and host this quiz.', style: 'list-style:none;margin-left:-1.3rem'}));
-  $('dHost').textContent = isTeacher ? 'Make my copy & host' : 'Log in to host';
+  $('dQs').replaceChildren(Object.assign(document.createElement('li'), {textContent: 'Loading questions…', style: 'list-style:none;margin-left:-1.3rem'}));
+  $('dHost').textContent = isTeacher ? 'Make my copy & host' : 'Join a game';
   $('dlg').showModal();
-  if (!isTeacher) return;
   try {
     const full = await BB.api(`/discover/${item.id}`);
     if (sharedQuiz !== item) return;
@@ -430,7 +429,7 @@ $('dlg').addEventListener('click', e => { if (e.target === $('dlg')) $('dlg').cl
 $('dHost').addEventListener('click', async () => {
   if (sharedQuiz && !shown){
     const user = BB.user();
-    if (!(BB.online && user && user.role === 'teacher')) return location.href = 'login.html?next=discover.html';
+    if (!(BB.online && user && user.role === 'teacher')) return location.href = 'index.html#join';   // students and visitors play, they don't copy
     try {
       const lib = store.get(LIB, []);
       let copy = lib.find(z => z.from === 'c' + sharedQuiz.id);
@@ -491,7 +490,6 @@ async function loadGames(){
 (async () => {
   if (!BB.online) return;
   const user = await BB.check();
-  if (user && user.role === 'student') return location.replace('student.html');
   if (user){
     greeting = `Welcome back, ${user.name}. `;
     $('me').hidden = false; $('meName').textContent = user.name; Skin.fill($('meFace'), Skin.mine(user.name)); $('meCoins').textContent = (user.coins || 0).toLocaleString('en'); $('loginLink').hidden = true; $('logout').hidden = false; $('gamesNav').hidden = false; $('shopNav').hidden = false;

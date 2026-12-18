@@ -103,8 +103,9 @@ def create_room(body: RoomIn, host: Host = Depends(current_host), db: Session = 
 @router.post("/{pin}/join", status_code=201, dependencies=[Depends(limit_joins)])
 def join(pin: str, body: JoinIn, credentials=Depends(bearer), db: Session = Depends(get_db)):
     room = live_room(db, pin, lock=True)     # joins to one room take turns
-    # Classic: lobby only. Blitz Racer also takes late joiners, who start at the start line.
-    late_ok = room.mode == "blitz_racer" and not room.mode_state.get("over")
+    # Like Kahoot, Classic and Blitz Racer take late joiners (they start from zero / the start line).
+    # The other modes keep per-player state that is set up before the first question, so they close at the start.
+    late_ok = room.mode in ("classic", "blitz_racer") and not room.mode_state.get("over")
     if room.status != "lobby" and not late_ok:
         raise HTTPException(409, "This game has already started.")
     taken = HTTPException(409, "That nickname is taken. Try another.")

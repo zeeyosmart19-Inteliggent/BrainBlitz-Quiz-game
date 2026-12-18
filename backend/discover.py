@@ -1,9 +1,10 @@
-"""The public Discover list: quizzes teachers marked Public, most popular first."""
+"""The public Discovery list: quizzes teachers marked Public, most popular first."""
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from auth import current_host
+from fastapi.security import HTTPAuthorizationCredentials
+from auth import bearer, host_from_token
 from db import get_db
 from models import GameResult, Host, Question, Quiz
 from quizzes import detail
@@ -45,9 +46,20 @@ def discover(q: str = Query("", max_length=40), limit: int = Query(60, ge=1, le=
 
 
 @router.get("/{quiz_id}")
-def read_public(quiz_id: int, teacher: Host = Depends(current_host), db: Session = Depends(get_db)):
-    """The whole quiz, for a logged-in teacher who wants their own copy. Students don't get the answers."""
+def read_public(quiz_id: int, credentials: HTTPAuthorizationCredentials | None = Depends(bearer),
+                db: Session = Depends(get_db)):
+    """A public quiz's questions: open to everyone, students and logged-out visitors included.
+
+    The correct answers are only sent to a logged-in teacher who wants their own copy.
+    """
     quiz = db.get(Quiz, quiz_id)
     if quiz is None or quiz.visibility != "public":
         raise HTTPException(404, "Quiz not found.")
-    return detail(quiz)
+    viewer = host_from_token(db, credentials.credentials) if credentials else None
+    full = detail(quiz)
+    owner = db.get(Host, quiz.host_id)
+    full["teacher"] = owner.name if owner and owner.name else "A teacher"
+    if viewer is None or viewer.role != "teacher":
+        for q in full["questions"]:
+            del q["correct_index"]
+    return full

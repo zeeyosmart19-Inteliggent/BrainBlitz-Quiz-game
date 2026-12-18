@@ -1,3 +1,6 @@
+import secrets
+import time
+from collections import deque
 from datetime import datetime, timedelta, timezone
 from typing import Literal
 
@@ -116,6 +119,26 @@ def login(body: Credentials, db: Session = Depends(get_db)):
     stored = host.password_hash.encode() if host else _DUMMY_HASH
     if not bcrypt.checkpw(password, stored) or host is None or len(body.password.encode()) > 72:
         raise HTTPException(401, "Wrong email or password.")
+    return {"access_token": make_token(host.id), "token_type": "bearer", **profile(host)}
+
+
+guest_starts = deque()
+GUESTS_PER_MINUTE = 30
+
+
+@router.post("/guest", status_code=201)
+def guest(db: Session = Depends(get_db)):
+    """Host without an account, like Kahoot or Blooket: a throwaway teacher account made on the spot."""
+    now = time.monotonic()
+    while guest_starts and now - guest_starts[0] >= 60:
+        guest_starts.popleft()
+    if len(guest_starts) >= GUESTS_PER_MINUTE:
+        raise HTTPException(429, "Lots of people are starting games. Try again in a moment.")
+    guest_starts.append(now)
+    host = Host(email=f"guest-{secrets.token_hex(8)}@guest.invalid", role="teacher", name="Guest",
+                password_hash=bcrypt.hashpw(secrets.token_bytes(24), bcrypt.gensalt()).decode())
+    db.add(host)
+    db.commit()
     return {"access_token": make_token(host.id), "token_type": "bearer", **profile(host)}
 
 

@@ -503,6 +503,13 @@ legend{font-weight:700;font-size:.9rem;margin-bottom:10px}
 }
 /* Race screen with reduced motion: no trails, streaks or bursts. The position strip still glides. */
 @media (prefers-reduced-motion:reduce){#race :is(.trail,.streak,.burst){display:none}}
+#modeDialog{margin:auto;width:min(760px,calc(100% - 32px));max-height:calc(100% - 32px);padding:24px;border:0;border-radius:var(--radius);background:var(--surface);color:var(--text);box-shadow:var(--shadow-lift)}
+#modeDialog::backdrop{background:rgba(20,10,46,.75)}
+#modeDialog p{color:var(--muted);margin:6px 0 16px}
+#modeDialog .seg{background:none;gap:8px}
+#modeDialog .seg button{background:var(--violet-soft,#EDE9FE);color:var(--text);padding:10px 16px;font-size:1rem}
+#modeDialog .seg button[aria-pressed="true"]{background:var(--accent);color:#fff}
+#modeDialog .row{display:flex;flex-wrap:wrap;gap:12px;margin-top:20px}
 </style>
 </head>
 <body>
@@ -592,20 +599,28 @@ legend{font-weight:700;font-size:.9rem;margin-bottom:10px}
   </div>
 </section>
 
+<dialog id="modeDialog" aria-labelledby="modeTitle">
+  <form method="dialog">
+    <h2 id="modeTitle">Choose a game mode</h2>
+    <p>Players can’t change this once they join, so pick now.</p>
+    <div class="seg mode" id="mode" role="group" aria-label="Game mode">
+      <button type="button" data-mode="classic" aria-pressed="true">Classic quiz</button>
+      <button type="button" data-mode="blitz_racer" aria-pressed="false">Blitz Racer</button>
+    </div>
+    <div class="row"><button class="btn lime" type="submit" value="go">Open lobby</button><button class="btn white" type="submit" value="cancel" formnovalidate>Cancel</button></div>
+  </form>
+</dialog>
+
 <section class="stage" id="lobby" aria-label="Game lobby" hidden>
   <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
   <button class="btn white close" type="button" id="closeLobby" aria-label="Close lobby">← Close lobby</button>
   <h1 class="sr">Lobby</h1>
   <div class="join-info">
     <div><p>Join with Game PIN</p><div id="pin"></div></div>
-    <div class="qrwrap"><div class="qr" id="qr" role="img" aria-label="QR code to join"><span aria-hidden="true">📱</span>Scan to join</div><small id="qrcap"></small></div>
+    <div class="qrwrap"><div class="qr" id="qr" role="img" aria-label="QR code to join"><span aria-hidden="true">📱</span>Scan to join</div><small id="qrcap" hidden></small></div>
   </div>
   <p class="counter" role="status"><span id="count">0</span> <span id="noun">players</span></p>
   <ul id="players" aria-label="Players"></ul>
-  <div class="seg mode" id="mode" role="group" aria-label="Game mode">
-    <button type="button" data-mode="classic" aria-pressed="true">Classic quiz</button>
-    <button type="button" data-mode="blitz_racer" aria-pressed="false">Blitz Racer</button>
-  </div>
   <p class="modeinfo" id="modeInfo" role="status"></p>
   <div class="startbar">
     <button class="btn lime" type="button" id="start" disabled>Start</button>
@@ -1041,7 +1056,7 @@ $('remove').addEventListener('click', () => { q().image = ''; renderImage(); cha
 $('host').addEventListener('click', () => {
   persist();
   const bad = quiz.questions.findIndex(item => problemsWith(item).length);
-  if (bad < 0) return setState('lobby');
+  if (bad < 0) return modeFromLink ? setState('lobby') : chooseMode();
   // Show the first unfinished question
   setState('editor');
   setTab('edit');
@@ -1124,6 +1139,14 @@ function setState(next){
 
 /* ---------- Blitz Racer starting grid (no movement yet) ---------- */
 let gameMode = 'classic';
+// Opened from a mode card on the home page ("Host this"): the mode is already chosen, so go straight to the lobby
+const modeFromLink = new URLSearchParams(location.search).has('mode');
+function chooseMode(){
+  setMode(gameMode);
+  $('modeDialog').returnValue = '';
+  $('modeDialog').showModal();
+}
+$('modeDialog').addEventListener('close', () => { if ($('modeDialog').returnValue === 'go') setState('lobby'); });
 function setMode(mode){
   gameMode = mode;
   [...$('mode').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === mode));

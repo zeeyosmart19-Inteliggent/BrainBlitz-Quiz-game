@@ -28,7 +28,7 @@
     if (pin.length < 6) return pinError('Enter all 6 digits.');
     try {
       const room = await api(`/rooms/${pin}`);
-      if (room.status !== 'lobby' && room.mode !== 'blitz_racer') return go(5);
+      if (room.status !== 'lobby' && !['classic', 'blitz_racer'].includes(room.mode)) return go(5);
       if (room.players.length >= 100) return go(4);
       code = pin; pinError(''); go(1);
     } catch (error) {
@@ -112,6 +112,38 @@
 .mtap{margin-top:6px;color:#F5D0FE;font-weight:700}
 #mtoast{position:fixed;z-index:520;left:50%;top:56px;translate:-50% 0;max-width:calc(100% - 24px);padding:10px 16px;border-radius:16px;background:#fff;color:#1B1033;font-weight:800;box-shadow:0 6px 0 rgba(0,0,0,.25);display:none;text-align:center}
 #mtoast.on{display:block;animation:mIn .35s var(--spring)}#mtoast.bad{background:#FEE2E2;color:#7F1D1D}
+
+/* ---- per-mode themes: #mlayer / #mhud / #mtoast carry data-mode ---- */
+[data-mode=crypto_crunch]{--hk:#39FF14;--hk2:#00E5FF;--hkd:#0B3D0B;font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+#mlayer[data-mode=crypto_crunch]{background:repeating-linear-gradient(0deg,rgba(57,255,20,.05) 0 1px,transparent 1px 3px),radial-gradient(700px 420px at 50% 0,rgba(57,255,20,.18),transparent 70%),#020A03;color:var(--hk);text-shadow:0 0 8px rgba(57,255,20,.55)}
+#mlayer[data-mode=crypto_crunch] h2{font:700 clamp(1.3rem,6vw,1.9rem)/1.2 ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:.04em;text-transform:uppercase}
+#mlayer[data-mode=crypto_crunch] h2::after{content:"█";margin-left:.25em;animation:hkBlink 1s steps(1) infinite}
+@keyframes hkBlink{50%{opacity:0}}
+#mlayer[data-mode=crypto_crunch] .msub{color:#7CFF6B;font-size:.95rem}
+#mlayer[data-mode=crypto_crunch] .msub::before{content:"// "}
+#mlayer[data-mode=crypto_crunch] .mopts{gap:10px}
+#mlayer[data-mode=crypto_crunch] .mopt{background:rgba(2,20,4,.9);border:1px solid var(--hk);border-radius:6px;box-shadow:0 0 14px rgba(57,255,20,.25),inset 0 0 18px rgba(57,255,20,.07);color:var(--hk);font-family:inherit;padding:13px 14px;position:relative}
+#mlayer[data-mode=crypto_crunch] .mopt::before{content:"$";position:absolute;left:8px;top:6px;font-size:.7rem;opacity:.6}
+#mlayer[data-mode=crypto_crunch] .mopt:hover,#mlayer[data-mode=crypto_crunch] .mopt:focus-visible{background:rgba(57,255,20,.16);box-shadow:0 0 22px rgba(57,255,20,.55);transform:none}
+#mlayer[data-mode=crypto_crunch] .mopt:active{background:var(--hk);color:#020A03;text-shadow:none;transform:none;box-shadow:0 0 28px var(--hk)}
+#mlayer[data-mode=crypto_crunch] .mopt b{font:700 1.15rem ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:.03em;word-break:break-all}
+#mlayer[data-mode=crypto_crunch] .mopt small{color:#7CFF6B;font-size:.8rem;opacity:.85}
+#mlayer[data-mode=crypto_crunch] .mopt .mi{font-size:1.9rem;animation:none;filter:hue-rotate(60deg) saturate(2)}
+#mlayer[data-mode=crypto_crunch] .mres{border-radius:8px;padding:0 0 22px;gap:10px;background:#020A03;border:1px solid var(--c,var(--hk));box-shadow:0 0 30px var(--g);overflow:hidden;animation:hkBoot .5s steps(6)}
+@keyframes hkBoot{from{opacity:0;clip-path:inset(0 0 100% 0)}}
+#mlayer[data-mode=crypto_crunch] .mres::before{content:"root@brainblitz:~# ./result";justify-self:stretch;text-align:left;padding:7px 12px;font-size:.78rem;background:var(--c,var(--hk));color:#020A03;text-shadow:none;font-weight:700}
+#mlayer[data-mode=crypto_crunch] .mres.good{--c:#39FF14;--g:rgba(57,255,20,.4)}
+#mlayer[data-mode=crypto_crunch] .mres.bad{--c:#FF3B3B;--g:rgba(255,59,59,.45);color:#FF3B3B;text-shadow:0 0 8px rgba(255,59,59,.6)}
+#mlayer[data-mode=crypto_crunch] .mres.epic{--c:#00E5FF;--g:rgba(0,229,255,.55);color:#00E5FF;text-shadow:0 0 10px rgba(0,229,255,.7)}
+#mlayer[data-mode=crypto_crunch] .mres h2{font-size:1.6rem}#mlayer[data-mode=crypto_crunch] .mres h2::after{content:""}
+#mlayer[data-mode=crypto_crunch] .mres p{color:inherit;font-weight:500;padding:0 14px}
+#mlayer[data-mode=crypto_crunch] .mres.bad h2,#mlayer[data-mode=crypto_crunch] .mres.epic h2{animation:hkGlitch .9s steps(2) 2}
+@keyframes hkGlitch{0%{text-shadow:3px 0 #f0f,-3px 0 #0ff;translate:2px 0}50%{text-shadow:-3px 0 #f0f,3px 0 #0ff;translate:-2px 0}100%{text-shadow:none;translate:0}}
+#mlayer[data-mode=crypto_crunch] .mtap{color:#7CFF6B}#mlayer[data-mode=crypto_crunch] .mtap::before{content:"> "}
+#mhud[data-mode=crypto_crunch]{background:#020A03;color:var(--hk);border:1px solid var(--hk);border-radius:6px;font:700 .9rem ui-monospace,"SF Mono",Menlo,monospace;box-shadow:0 0 14px rgba(57,255,20,.45);text-shadow:0 0 6px rgba(57,255,20,.6)}
+#mtoast[data-mode=crypto_crunch]{background:#020A03;color:var(--hk);border:1px solid var(--hk);border-radius:6px;font-family:ui-monospace,"SF Mono",Menlo,monospace;box-shadow:0 0 16px rgba(57,255,20,.4)}
+#mtoast[data-mode=crypto_crunch].bad{color:#FF3B3B;border-color:#FF3B3B;background:#120303;box-shadow:0 0 16px rgba(255,59,59,.45)}
+@media (prefers-reduced-motion:reduce){#mlayer[data-mode=crypto_crunch] *{animation:none!important}}
 `}));
   const mhud = Object.assign(document.createElement('div'), {id: 'mhud', hidden: true});
   const mlayer = Object.assign(document.createElement('div'), {id: 'mlayer'});
@@ -124,6 +156,7 @@
 
   function showHud(h){
     if (!h || !h.line){ mhud.hidden = true; return; }
+    if (h.mode) mhud.dataset.mode = mlayer.dataset.mode = mtoast.dataset.mode = h.mode;
     const changed = mhud.textContent !== h.line;
     mhud.hidden = false; mhud.textContent = h.line;
     if (changed){ mhud.classList.remove('bump'); void mhud.offsetWidth; mhud.classList.add('bump'); }
@@ -133,14 +166,7 @@
     clearTimeout(offerTimer);
     const open = () => {
       const kids = [make('h2', '', offer.title), make('p', 'msub', offer.sub)];
-      if (offer.input){
-        const form = make('form', 'mpw'), input = Object.assign(make('input'), {maxLength: offer.input.max, placeholder: offer.input.placeholder, autocomplete: 'off', autocapitalize: 'off', spellcheck: false});
-        input.setAttribute('aria-label', 'Password');
-        form.append(input, Object.assign(make('button', '', 'Lock it in 🔒'), {type: 'submit'}));
-        form.addEventListener('submit', e => { e.preventDefault(); act(input.value); });
-        kids.push(form);
-        setTimeout(() => input.focus(), 400);
-      } else {
+      {
         const list = make('div', 'mopts');
         offer.options.forEach((o, i) => {
           const b = make('button', 'mopt'); b.type = 'button';
@@ -158,7 +184,7 @@
   }
   function showResult(r){
     const stay = !r.retry;
-    if (r.quiet && mlayer.querySelector('.mpw')) layerOff();   // the password was accepted
+    if (r.quiet && mlayer.querySelector('.mopts')) layerOff();   // the password was accepted
     if (r.quiet){                                            // something that happened to them: a small banner
       mtoast.textContent = `${r.icon} ${r.title} ${r.text}`; mtoast.className = 'on ' + r.tone;
       clearTimeout(toastTimer); toastTimer = setTimeout(() => mtoast.classList.remove('on'), 4200);

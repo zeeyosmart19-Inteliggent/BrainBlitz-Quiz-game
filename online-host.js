@@ -13,12 +13,6 @@
   /* ----- page additions ----- */
   document.head.append(el('style', {textContent: `
 #liveNote{position:fixed;z-index:40;left:50%;translate:-50% 0;bottom:96px;max-width:calc(100% - 32px);padding:12px 20px;border-radius:var(--radius);background:var(--night);color:#fff;font-weight:700;box-shadow:var(--shadow-lift)}
-#login{margin:auto;width:min(420px,calc(100% - 32px));padding:24px;border:0;border-radius:var(--radius);background:var(--surface);color:var(--text);box-shadow:var(--shadow-lift)}
-#login::backdrop{background:rgba(20,10,46,.7)}
-#login label{display:block;font-weight:700;margin-top:12px}
-#login input{width:100%;min-height:48px;padding:0 14px;border:2px solid var(--line);border-radius:var(--radius-btn);background:var(--surface);color:var(--text);font:600 1rem var(--body)}
-#login .row{display:flex;flex-wrap:wrap;gap:12px;margin-top:20px}
-#loginMsg{color:var(--error-text);font-weight:700;margin-top:8px}
 #raceQ{flex:none;width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 20px;padding:0 16px;color:#fff}
 #rqText{font:800 clamp(1.3rem,2.6vw,2.2rem)/1.15 var(--display)}
 #rqAnswers{list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;flex-basis:100%}
@@ -30,14 +24,6 @@
     clearTimeout(note.timer); note.timer = setTimeout(() => $('liveNote').hidden = true, 5000);
   };
   document.body.append(el('p', {id:'liveNote', role:'status', hidden:true}));
-  const login = el('dialog', {id:'login'});
-  login.setAttribute('aria-labelledby', 'loginTitle');
-  login.innerHTML = `<form method="dialog"><h2 id="loginTitle">Log in to host</h2>
-    <label for="email">Email</label><input id="email" type="email" autocomplete="email" required>
-    <label for="password">Password (8 characters or more)</label><input id="password" type="password" autocomplete="current-password" required>
-    <p id="loginMsg" role="alert"></p>
-    <div class="row"><button class="btn lime" value="login">Log in</button><button class="btn" value="signup">Create account</button><button class="btn white" value="cancel" formnovalidate>Cancel</button></div></form>`;
-  document.body.append(login);
   $('positions').before(el('div', {id:'raceQ', hidden:true},
     el('b', {id:'rqSecs'}), el('p', {id:'rqText'}), el('span', {id:'rqCount'}),
     el('button', {id:'rqNext', type:'button', className:'btn lime', hidden:true}), el('ul', {id:'rqAnswers'})));
@@ -51,7 +37,7 @@
     try { res = await fetch(BASE + path, {method, headers, body: body && JSON.stringify(body)}); }
     catch (e) { throw new Error('Can’t reach the server. Check your connection.'); }
     if (!res.ok){
-      if (res.status === 401 && path !== '/login') remember(null);
+      if (res.status === 401 && token && token !== guestToken) remember(null);
       const detail = (await res.json().catch(() => ({}))).detail;
       throw Object.assign(new Error(Array.isArray(detail) ? detail[0].msg.replace(/^Value error, /, '') : detail || 'Something went wrong.'), {status: res.status});
     }
@@ -61,36 +47,25 @@
     token = value;
     try { value ? localStorage.setItem(TOKEN, value) : localStorage.removeItem(TOKEN); } catch (e) {}
   }
+  // Anyone can host, no account needed (like Kahoot and Blooket). A logged-in teacher hosts as themselves;
+  // everyone else gets a throwaway guest account that lasts as long as this tab.
+  const GUEST = 'brainblitz-guest';
+  let guestToken = null;
+  try { guestToken = sessionStorage.getItem(GUEST); } catch (e) {}
   async function signedIn(){
-    if (token){
-      try {
-        const me = await api('/me');
-        if (me.role === 'student'){ location.href = 'student.html'; return false; }   // students don't host
-        return true;
-      } catch (error) { if (error.status !== 401) throw error; }
+    for (const candidate of [token, guestToken]){
+      if (!candidate) continue;
+      const wasGuest = candidate === guestToken && candidate !== token;
+      token = candidate;
+      try { if ((await api('/me')).role === 'teacher') return true; }
+      catch (error) { if (error.status !== 401) throw error; }
+      if (wasGuest) guestToken = null;
     }
-    $('loginMsg').textContent = '';
-    login.showModal();
-    return new Promise(resolve => {
-      const form = login.querySelector('form');
-      const done = ok => { form.onsubmit = login.oncancel = null; login.close(); resolve(ok); };
-      login.oncancel = () => done(false);
-      form.onsubmit = async e => {
-        e.preventDefault();
-        const action = e.submitter?.value || 'login';
-        if (action === 'cancel') return done(false);
-        const body = {email: $('email').value, password: $('password').value};
-        try {
-          if (action === 'signup') await api('/signup', {method:'POST', body:{...body, role:'teacher'}});
-          const session = await api('/login', {method:'POST', body});
-          if (session.role === 'student') throw new Error('That’s a student account. Students join games from their own home page.');
-          remember(session.access_token);
-          window.BB?.save(session);
-          $('password').value = '';
-          done(true);
-        } catch (error) { $('loginMsg').textContent = error.message; }
-      };
-    });
+    token = null;
+    const made = await api('/guest', {method:'POST'});
+    guestToken = token = made.access_token;
+    try { sessionStorage.setItem(GUEST, guestToken); } catch (e) {}
+    return true;
   }
   // My Quizzes stays in this browser; hosting sends the server a copy
   async function upload(){
@@ -150,7 +125,7 @@
       if (event.question && current?.index !== event.question.index) ask(event.question);
     }
     if (type === 'player_joined') arrive(event);
-    if (type === 'player_reconnecting') note(`${event.nickname} is reconnecting…`);
+    if (type === 'player_reconnecting' && ['lobby', 'question', 'reveal', 'leaderboard', 'race'].includes(gameState)) note(`${event.nickname} is reconnecting…`);
     if (type === 'player_reconnected') note(`${event.nickname} is back`);
     if (type === 'question_shown') ask(event);
     if (type === 'answer_count'){
@@ -186,12 +161,17 @@
 #mfeed li.epic{background:linear-gradient(120deg,#B45309,#DB2777);box-shadow:0 5px 0 #7C2D12,0 0 24px rgba(251,191,36,.6)}
 #mfeed li.bad{background:rgba(127,29,29,.92)}
 #mfeed li svg{flex:none}
+#mfeed[data-mode=crypto_crunch] li,#mbar[data-mode=crypto_crunch]{background:#020A03;color:#39FF14;border:1px solid #39FF14;border-radius:6px;font-family:ui-monospace,"SF Mono",Menlo,monospace;box-shadow:0 0 14px rgba(57,255,20,.4);text-shadow:0 0 6px rgba(57,255,20,.6)}
+#mfeed[data-mode=crypto_crunch] li::before{content:">";opacity:.7}
+#mfeed[data-mode=crypto_crunch] li.epic{color:#00E5FF;border-color:#00E5FF;box-shadow:0 0 22px rgba(0,229,255,.6);text-shadow:0 0 8px rgba(0,229,255,.7)}
+#mfeed[data-mode=crypto_crunch] li.bad{color:#FF3B3B;border-color:#FF3B3B;background:#120303;box-shadow:0 0 14px rgba(255,59,59,.4)}
 @keyframes feedIn{from{opacity:0;translate:-40px 0;scale:.9}}`}));
   const mbar = el('div', {id:'mbar', role:'status'}), mfeed = el('ul', {id:'mfeed', ariaLive:'polite'});
   document.body.append(mbar, mfeed);
   const MODES_NEW = () => window.MODE_BY_ID && gameMode && !['classic', 'blitz_racer'].includes(gameMode);
   function syncPanels(){
     const live = !!pin && MODES_NEW() && ['question', 'reveal', 'leaderboard'].includes(gameState);
+    mbar.dataset.mode = mfeed.dataset.mode = gameMode || '';
     mbar.classList.toggle('on', live && !!boardInfo); mfeed.classList.toggle('on', live);
   }
   setInterval(syncPanels, 400);
@@ -233,9 +213,9 @@
       if (mine !== generation || gameState !== 'lobby') return api(`/rooms/${made.pin}/end`, {method:'POST'});
       pin = made.pin; roomMode = made.mode;
       $('pin').textContent = `${pin.slice(0, 3)} ${pin.slice(3)}`;
-      BBQR.show($('qr'), $('qrcap'), pin);
+      const room = pin;
+      BBQR.show($('qr'), $('qrcap'), room, () => pin === room);
       connect();
-      if (gameMode !== roomMode) openLobby();
     } catch (error) { note(error.message); setState('editor'); }
   };
   updateCount = () => {
@@ -244,10 +224,7 @@
     const short = MIN_PLAYERS - players;
     $('start').disabled = short > 0;
     $('need').textContent = short > 0 ? `Waiting for ${short} more player${short === 1 ? '' : 's'} to start` : 'Everyone in? Press Start.';
-    // the mode is fixed once someone has joined the room
-    [...$('mode').querySelectorAll('button')].forEach(b => b.disabled = players > 0);
   };
-  $('mode').addEventListener('click', () => { if (pin && gameState === 'lobby' && gameMode !== roomMode) openLobby(); });
   function instead(id, action){
     $(id).addEventListener('click', e => { e.stopImmediatePropagation(); action().catch(error => note(error.message)); }, true);
   }

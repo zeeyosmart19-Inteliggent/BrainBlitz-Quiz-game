@@ -60,20 +60,28 @@ def test_fast_answers_are_luckier():
     assert fast > slow
 
 
-def test_password_is_cleaned_and_checked():
-    assert modes.clean_password("  Pizza-7! ") == "pizza7"
-    assert modes.clean_password("ab") is None and modes.clean_password("!!") is None
-    assert len(modes.clean_password("x" * 40)) == 12
+def test_hacker_passwords_are_five_different_readable_choices():
+    words = modes.make_passwords(random.Random(3), 5)
+    assert len(set(words)) == 5 and all(4 <= len(w) <= 20 and " " not in w for w in words)
+    assert modes.make_passwords(random.Random(3), 5, avoid=words[:2]) != words
+    assert not set(modes.make_passwords(random.Random(4), 5, avoid=words)) & set(words)
+
+
+def set_password(r, ps, player, word):
+    """Joins the way a phone does: the setup offer lists five passwords, and the player picks one."""
+    offer = r.mode_state["m"]["p"][player.id]["offer"]
+    offer["hidden"]["words"][0] = word
+    r.mode_state, _ = modes.act(r, ps, player, 0)
 
 
 def test_crypto_hack_needs_the_right_password_and_a_shield_blocks_it():
     r = room("crypto_crunch")
     ann, ben = seat(r, "a", "Ann"), seat(r, "b", "Ben")
     ps = table(ann, ben)
-    for p, word in ((ann, "dragon"), (ben, "pizza7")):
-        r.mode_state, _ = modes.act(r, ps, p, word)
+    for p, word in ((ann, "dr4g0n.exe"), (ben, "pizza7")):
+        set_password(r, ps, p, word)
     st = r.mode_state["m"]["p"]
-    assert st["a"]["password"] == "dragon" and st["a"]["offer"] is None
+    assert st["a"]["password"] == "dr4g0n.exe" and st["a"]["offer"] is None
     # Ben has loot; Ann holds a hack chest
     st["b"]["v"] = 200
     st["a"]["offer"] = {"step": "chest", "title": "", "sub": "", "options": [{}] * 3,
@@ -107,7 +115,7 @@ def test_crypto_hack_needs_the_right_password_and_a_shield_blocks_it():
 def test_hackers_never_see_the_password_before_they_pick_a_target():
     r = room("crypto_crunch")
     ann, ben = seat(r, "a", "Ann"), seat(r, "b", "Ben")
-    r.mode_state, _ = modes.act(r, table(ann, ben), ben, "pizza7")
+    set_password(r, table(ann, ben), ben, "pizza7")
     assert "pizza7" not in str(modes.public_offer(r.mode_state["m"]["p"]["a"]["offer"]))
     assert "pizza7" not in str(modes.hud(r, ann))
 
@@ -116,7 +124,7 @@ def test_unset_passwords_are_made_up_when_the_game_starts():
     r = room("crypto_crunch")
     ann = seat(r, "a", "Ann")
     r.mode_state = modes.on_start(r, [ann], 5, random.Random(1))
-    assert r.mode_state["m"]["p"]["a"]["password"] in modes.PASSWORDS
+    assert r.mode_state["m"]["p"]["a"]["password"] not in (None, "")
 
 
 def test_gold_steal_and_swap_move_gold_between_players():
@@ -261,11 +269,11 @@ def test_a_round_in_every_mode(client, clock, mode):
     (ann, ann_state), (ben, ben_state) = phones["Ann"], phones["Ben"]
     if mode == "crypto_crunch":
         assert ann_state["offer"]["step"] == "setup"
-        ann.send_json({"type": "mode_action", "choice": "x"})
-        assert until(ann, "mode_result")["tone"] == "bad"              # too short
-        ann.send_json({"type": "mode_action", "choice": "dragon"})
+        assert len(ann_state["offer"]["options"]) == 5 and "hidden" not in ann_state["offer"]
+        ann.send_json({"type": "mode_action", "choice": "dragon"})     # typed passwords are no longer accepted
+        ann.send_json({"type": "mode_action", "choice": 2})
         until(ann, "mode_result")
-        ben.send_json({"type": "mode_action", "choice": "pizza7"})
+        ben.send_json({"type": "mode_action", "choice": 0})
         until(ben, "mode_result")
     else:
         assert "offer" not in ann_state
